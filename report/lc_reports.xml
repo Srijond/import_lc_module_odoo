@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_shipment_landed_cost" model="ir.actions.report">
+        <field name="name">Shipment Landed Cost Sheet</field>
+        <field name="model">lc.shipment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">lc_flow.report_shipment_landed_cost</field>
+        <field name="print_report_name">'Landed Cost Sheet - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_lc_shipment"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_lc_summary" model="ir.actions.report">
+        <field name="name">LC Summary Report</field>
+        <field name="model">lc.application</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">lc_flow.report_lc_summary</field>
+        <field name="print_report_name">'LC Summary - %s' % (object.lc_number or object.name)</field>
+        <field name="binding_model_id" ref="model_lc_application"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_pi_summary" model="ir.actions.report">
+        <field name="name">Proforma Invoice Summary</field>
+        <field name="model">lc.proforma.invoice</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">lc_flow.report_pi_summary</field>
+        <field name="print_report_name">'PI Summary - %s' % (object.pi_number or object.name)</field>
+        <field name="binding_model_id" ref="model_lc_proforma_invoice"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

@@ -1,0 +1,85 @@
+.o_lc_dashboard {
+    background-color: $o-webclient-background-color;
+
+    .o_lc_pipeline_grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(135px, 1fr));
+        gap: 0.75rem;
+
+        @media (max-width: 1199px) {
+            grid-template-columns: repeat(3, minmax(135px, 1fr));
+        }
+        @media (max-width: 575px) {
+            grid-template-columns: repeat(2, minmax(130px, 1fr));
+        }
+    }
+
+    .o_lc_stage_tile {
+        background-color: $o-view-background-color;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            border-color: $o-brand-primary !important;
+        }
+    }
+
+    .o_lc_stage_icon {
+        width: 32px;
+        height: 32px;
+        font-size: 0.9rem;
+
+        &[data-tone="primary"] {
+            background-color: rgba($o-brand-primary, 0.12);
+            color: $o-brand-primary;
+        }
+        &[data-tone="info"] {
+            background-color: rgba(#0dcaf0, 0.14);
+            color: #087990;
+        }
+        &[data-tone="warning"] {
+            background-color: rgba(#ffc107, 0.18);
+            color: #997404;
+        }
+        &[data-tone="danger"] {
+            background-color: rgba(#dc3545, 0.12);
+            color: #b02a37;
+        }
+        &[data-tone="success"] {
+            background-color: rgba(#198754, 0.12);
+            color: #146c43;
+        }
+        &[data-tone="neutral"] {
+            background-color: rgba(#6c757d, 0.12);
+            color: #495057;
+        }
+    }
+
+    .o_lc_kpi_card {
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08) !important;
+        }
+    }
+
+    .o_lc_dash_table th {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #6c757d;
+        font-weight: 600;
+    }
+
+    .o_lc_doc_pill {
+        background-color: $o-view-background-color;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+
+        &:hover {
+            border-color: $o-brand-primary !important;
+            background-color: rgba($o-brand-primary, 0.03);
+        }
+    }
+}

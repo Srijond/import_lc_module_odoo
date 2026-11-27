@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_tree_inherit_lc_flow" model="ir.ui.view">
+        <field name="name">res.partner.list.inherit.lc.flow</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_tree"/>
+        <field name="arch" type="xml">
+            <field name="email" position="after">
+                <field name="party_type" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_partner_form_inherit_lc_flow" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.lc.flow</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <field name="category_id" position="after">
+                <field name="party_type" readonly="party_type != False"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_res_partner_filter_inherit_lc_flow" model="ir.ui.view">
+        <field name="name">res.partner.select.inherit.lc.flow</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <field name="category_id" position="after">
+                <field name="party_type"/>
+                <filter name="filter_lc_banks" string="Banks" domain="[('party_type', '=', 'bank')]"/>
+                <filter name="filter_lc_cnf" string="C&amp;F Agents" domain="[('party_type', '=', 'cnf_agent')]"/>
+                <filter name="filter_lc_vendors" string="Foreign Suppliers" domain="[('party_type', '=', 'vendor')]"/>
+                <filter name="filter_lc_indentors" string="Local Indentors" domain="[('party_type', '=', 'indentor')]"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Context-driven Auto-Type Actions -->
+    <record id="action_lc_party_vendors" model="ir.actions.act_window">
+        <field name="name">Foreign Suppliers / Vendors</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('party_type', '=', 'vendor')]</field>
+        <field name="context">{'default_party_type': 'vendor', 'default_is_company': True, 'default_supplier_rank': 1}</field>
+    </record>
+
+    <record id="action_lc_party_banks" model="ir.actions.act_window">
+        <field name="name">Banks</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('party_type', '=', 'bank')]</field>
+        <field name="context">{'default_party_type': 'bank', 'default_is_company': True, 'default_supplier_rank': 1}</field>
+    </record>
+
+    <record id="action_lc_party_cnf_agents" model="ir.actions.act_window">
+        <field name="name">C&amp;F Agents</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('party_type', '=', 'cnf_agent')]</field>
+        <field name="context">{'default_party_type': 'cnf_agent', 'default_is_company': True, 'default_supplier_rank': 1}</field>
+    </record>
+
+    <record id="action_lc_party_indentors" model="ir.actions.act_window">
+        <field name="name">Local Indentors</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('party_type', '=', 'indentor')]</field>
+        <field name="context">{'default_party_type': 'indentor', 'default_is_company': True, 'default_supplier_rank': 1}</field>
+    </record>
+
+    <record id="action_lc_party_shipping" model="ir.actions.act_window">
+        <field name="name">Shipping Lines</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('party_type', '=', 'shipping')]</field>
+        <field name="context">{'default_party_type': 'shipping', 'default_is_company': True, 'default_supplier_rank': 1}</field>
+    </record>
+
+    <record id="action_lc_party_customers" model="ir.actions.act_window">
+        <field name="name">Customers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('party_type', '=', 'customer')]</field>
+        <field name="context">{'default_party_type': 'customer', 'default_is_company': True, 'default_customer_rank': 1}</field>
+    </record>
+</odoo>

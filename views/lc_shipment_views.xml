@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lc_shipment_list" model="ir.ui.view">
+        <field name="name">lc.shipment.list</field>
+        <field name="model">lc.shipment</field>
+        <field name="arch" type="xml">
+            <list string="Import Shipments" decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="lc_id"/>
+                <field name="partner_id"/>
+                <field name="transport_mode"/>
+                <field name="bl_awb_number"/>
+                <field name="vessel_flight_name" optional="show"/>
+                <field name="pol_id" optional="show"/>
+                <field name="pod_id" optional="show"/>
+                <field name="etd" optional="show"/>
+                <field name="eta"/>
+                <field name="total_qty"/>
+                <field name="total_received_qty" optional="show"/>
+                <field name="currency_id" optional="hide"/>
+                <field name="amount_total" sum="Total Shipped"/>
+                <field name="total_landed_cost_bdt" sum="Total Landed Cost"/>
+                <field name="unit_landed_cost_bdt" optional="show"/>
+                <field name="state" widget="badge"
+                    decoration-info="state in ('booked', 'in_transit', 'arrived', 'cleared')"
+                    decoration-success="state == 'received'"
+                    decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lc_shipment_form" model="ir.ui.view">
+        <field name="name">lc.shipment.form</field>
+        <field name="model">lc.shipment</field>
+        <field name="arch" type="xml">
+            <form string="Import Shipment">
+                <header>
+                    <button name="action_book" string="Book Shipment" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_mark_in_transit" string="Mark In Transit" type="object" class="btn-primary" invisible="state not in ('draft', 'booked')"/>
+                    <button name="action_mark_arrived" string="Arrived at Port" type="object" class="btn-primary" invisible="state != 'in_transit'"/>
+                    <button name="action_create_customs_clearance" string="Customs Clearance" type="object" class="btn-primary" invisible="state not in ('in_transit', 'arrived') or customs_clearance_count &gt; 0"/>
+                    <button name="action_create_landed_cost" string="Create Landed Cost" type="object" class="btn-primary" invisible="state not in ('arrived', 'cleared', 'received')"/>
+                    <button name="action_mark_cleared" string="Customs Cleared" type="object" class="btn-secondary" invisible="state != 'arrived'"/>
+                    <button name="action_mark_received" string="Goods Received" type="object" class="btn-success" invisible="state not in ('arrived', 'cleared')"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'booked', 'in_transit')"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object" invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,booked,in_transit,arrived,cleared,received"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_customs_clearance" type="object" class="oe_stat_button" icon="fa-gavel" invisible="customs_clearance_count == 0">
+                            <field name="customs_clearance_count" widget="statinfo" string="Customs B/E"/>
+                        </button>
+                        <button name="action_view_pickings" type="object" class="oe_stat_button" icon="fa-cubes" invisible="picking_count == 0">
+                            <field name="picking_count" widget="statinfo" string="Receipts"/>
+                        </button>
+                        <button name="action_view_vendor_bills" type="object" class="oe_stat_button" icon="fa-pencil-square-o" invisible="vendor_bill_count == 0">
+                            <field name="vendor_bill_count" widget="statinfo" string="Vendor Bills"/>
+                        </button>
+                        <button name="action_view_landed_costs" type="object" class="oe_stat_button" icon="fa-calculator" invisible="landed_cost_count == 0">
+                            <field name="landed_cost_count" widget="statinfo" string="Landed Cost"/>
+                        </button>
+                        <button name="action_view_documents" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                            <field name="document_count" widget="statinfo" string="Documents"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <span class="o_form_label">Import Shipment</span>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="LC &amp; Transport">
+                            <field name="lc_id" readonly="state != 'draft'"/>
+                            <field name="partner_id"/>
+                            <field name="purchase_order_id"/>
+                            <field name="transport_mode" readonly="state in ('received', 'cancelled')"/>
+                            <field name="bl_awb_number"/>
+                            <field name="vessel_flight_name"/>
+                            <field name="container_numbers"/>
+                        </group>
+                        <group string="Ports &amp; Schedule">
+                            <field name="pol_id"/>
+                            <field name="pod_id"/>
+                            <field name="shipment_date"/>
+                            <field name="etd"/>
+                            <field name="eta"/>
+                            <field name="actual_arrival_date"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Shipped Goods &amp; Discrepancy" name="lines">
+                            <field name="line_ids" readonly="state in ('received', 'cancelled')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id"/>
+                                    <field name="name"/>
+                                    <field name="uom_id"/>
+                                    <field name="product_qty" string="Shipped Qty"/>
+                                    <field name="received_qty"/>
+                                    <field name="damaged_qty"/>
+                                    <field name="short_qty"/>
+                                    <field name="price_unit"/>
+                                    <field name="price_subtotal"/>
+                                    <field name="pi_line_id" optional="hide"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="total_qty"/>
+                                <field name="total_received_qty"/>
+                                <field name="total_damaged_qty"/>
+                                <field name="total_short_qty"/>
+                                <field name="amount_total"/>
+                                <field name="amount_total_company"/>
+                            </group>
+                        </page>
+                        <page string="Landed Cost Sheet (BDT)" name="cost_sheet">
+                            <group>
+                                <group string="Acquisition &amp; Logistics Expenses">
+                                    <field name="amount_total_company" string="Product Cost (BDT)"/>
+                                    <field name="cost_freight"/>
+                                    <field name="cost_insurance"/>
+                                    <field name="cost_cnf"/>
+                                </group>
+                                <group string="Customs &amp; Total Acquisition">
+                                    <field name="cost_customs_duty"/>
+                                    <field name="cost_other"/>
+                                    <div class="oe_title">
+                                        <label for="total_landed_cost_bdt" string="Total Landed Cost"/>
+                                        <h3><field name="total_landed_cost_bdt"/></h3>
+                                    </div>
+                                    <div class="oe_title">
+                                        <label for="unit_landed_cost_bdt" string="Per Unit Landed Cost"/>
+                                        <h4><field name="unit_landed_cost_bdt"/></h4>
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Customs Clearance" name="customs" invisible="customs_clearance_count == 0">
+                            <field name="customs_clearance_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="be_number"/>
+                                    <field name="be_date"/>
+                                    <field name="cnf_agent_id"/>
+                                    <field name="assessable_value_bdt"/>
+                                    <field name="total_duty_amount"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Trade Documents" name="documents">
+                            <field name="document_ids">
+                                <list editable="bottom">
+                                    <field name="document_type"/>
+                                    <field name="document_number"/>
+                                    <field name="date"/>
+                                    <field name="received_date"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Shipping Remarks" name="notes">
+                            <field name="notes" placeholder="Carrier, forwarding, or port remarks..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lc_shipment_search" model="ir.ui.view">
+        <field name="name">lc.shipment.search</field>
+        <field name="model">lc.shipment</field>
+        <field name="arch" type="xml">
+            <search string="Import Shipments">
+                <field name="name"/>
+                <field name="lc_id"/>
+                <field name="bl_awb_number"/>
+                <field name="vessel_flight_name"/>
+                <field name="partner_id"/>
+                <filter name="in_transit" string="In Transit" domain="[('state', '=', 'in_transit')]"/>
+                <filter name="arrived" string="Arrived" domain="[('state', '=', 'arrived')]"/>
+                <filter name="cleared" string="Customs Cleared" domain="[('state', '=', 'cleared')]"/>
+                <group>
+                    <filter name="group_lc" string="LC" context="{'group_by': 'lc_id'}"/>
+                    <filter name="group_mode" string="Transport Mode" context="{'group_by': 'transport_mode'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lc_shipment" model="ir.actions.act_window">
+        <field name="name">Shipments</field>
+        <field name="res_model">lc.shipment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

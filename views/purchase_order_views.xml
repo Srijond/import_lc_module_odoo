@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_inherit_lc_flow" model="ir.ui.view">
+        <field name="name">purchase.order.form.lc.flow</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_lc_applications" type="object" class="oe_stat_button" icon="fa-university" invisible="lc_count == 0">
+                    <field name="lc_count" widget="statinfo" string="LCs"/>
+                </button>
+                <button name="action_view_lc_shipments" type="object" class="oe_stat_button" icon="fa-ship" invisible="lc_shipment_count == 0">
+                    <field name="lc_shipment_count" widget="statinfo" string="Shipments"/>
+                </button>
+            </div>
+            <field name="partner_ref" position="after">
+                <field name="lc_indent_id" readonly="1" invisible="not lc_indent_id"/>
+                <field name="lc_pi_id" readonly="1" invisible="not lc_pi_id"/>
+            </field>
+        </field>
+    </record>
+</odoo>

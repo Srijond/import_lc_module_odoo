@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_inherit_lc_flow" model="ir.ui.view">
+        <field name="name">account.move.form.inherit.lc.flow</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="lc_id" invisible="move_type not in ('in_invoice', 'in_refund', 'entry')" readonly="state == 'posted'"/>
+                <field name="lc_shipment_id" invisible="move_type not in ('in_invoice', 'in_refund', 'entry')" readonly="state == 'posted'"/>
+                <field name="import_cost_type" invisible="move_type not in ('in_invoice', 'in_refund')" readonly="state == 'posted'"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_invoice_filter_inherit_lc_flow" model="ir.ui.view">
+        <field name="name">account.invoice.select.inherit.lc.flow</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="lc_id"/>
+                <field name="lc_shipment_id"/>
+            </field>
+            <filter name="in_payment" position="after">
+                <separator/>
+                <filter name="filter_lc_bills" string="LC Vendor Bills" domain="[('lc_id', '!=', False)]"/>
+            </filter>
+            <filter name="status" position="after">
+                <filter name="group_lc" string="Letter of Credit" context="{'group_by': 'lc_id'}"/>
+                <filter name="group_import_cost_type" string="Import Cost Type" context="{'group_by': 'import_cost_type'}"/>
+            </filter>
+        </field>
+    </record>
+</odoo>

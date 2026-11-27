@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lc_proforma_invoice_list" model="ir.ui.view">
+        <field name="name">lc.proforma.invoice.list</field>
+        <field name="model">lc.proforma.invoice</field>
+        <field name="arch" type="xml">
+            <list string="Proforma Invoices" decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="pi_number"/>
+                <field name="partner_id"/>
+                <field name="indent_id" optional="show"/>
+                <field name="pi_date"/>
+                <field name="incoterm_id" optional="show"/>
+                <field name="currency_id"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="state" widget="badge"
+                    decoration-info="state in ('confirmed', 'po_created')"
+                    decoration-success="state == 'lc_opened'"
+                    decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lc_proforma_invoice_form" model="ir.ui.view">
+        <field name="name">lc.proforma.invoice.form</field>
+        <field name="model">lc.proforma.invoice</field>
+        <field name="arch" type="xml">
+            <form string="Proforma Invoice">
+                <header>
+                    <button name="action_confirm" string="Confirm PI" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_create_purchase_order" string="Create Purchase Order" type="object" class="btn-primary" invisible="state not in ('confirmed', 'po_created', 'lc_opened')"/>
+                    <button name="action_create_lc" string="Apply for LC" type="object" class="btn-secondary" invisible="state not in ('confirmed', 'po_created', 'lc_opened')"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'confirmed', 'po_created')"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object" invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,po_created,lc_opened"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchase_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="purchase_order_count == 0">
+                            <field name="purchase_order_count" widget="statinfo" string="Purchase Orders"/>
+                        </button>
+                        <button name="action_view_lcs" type="object" class="oe_stat_button" icon="fa-university" invisible="lc_count == 0">
+                            <field name="lc_count" widget="statinfo" string="LCs"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <span class="o_form_label">Proforma Invoice</span>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="pi_number" readonly="state != 'draft'"/>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="indent_id" readonly="state != 'draft'"/>
+                            <field name="currency_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="pi_date" readonly="state != 'draft'"/>
+                            <field name="validity_date" readonly="state != 'draft'"/>
+                            <field name="incoterm_id" readonly="state != 'draft'"/>
+                            <field name="payment_term_id" readonly="state != 'draft'"/>
+                            <field name="pol_id" readonly="state != 'draft'"/>
+                            <field name="pod_id" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="PI Lines" name="lines">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id"/>
+                                    <field name="name"/>
+                                    <field name="hs_code" optional="show"/>
+                                    <field name="uom_id"/>
+                                    <field name="product_qty"/>
+                                    <field name="price_unit"/>
+                                    <field name="price_subtotal"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount_total"/>
+                                <field name="amount_total_company" groups="base.group_multi_currency"/>
+                            </group>
+                        </page>
+                        <page string="Terms &amp; Remarks" name="notes">
+                            <field name="notes" placeholder="PI payment/shipment terms..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lc_proforma_invoice_search" model="ir.ui.view">
+        <field name="name">lc.proforma.invoice.search</field>
+        <field name="model">lc.proforma.invoice</field>
+        <field name="arch" type="xml">
+            <search string="Proforma Invoices">
+                <field name="name"/>
+                <field name="pi_number"/>
+                <field name="partner_id"/>
+                <field name="indent_id"/>
+                <filter name="confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="po_created" string="PO Created" domain="[('state', '=', 'po_created')]"/>
+                <filter name="lc_opened" string="LC Opened" domain="[('state', '=', 'lc_opened')]"/>
+                <group>
+                    <filter name="group_supplier" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lc_proforma_invoice" model="ir.actions.act_window">
+        <field name="name">Proforma Invoices</field>
+        <field name="res_model">lc.proforma.invoice</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

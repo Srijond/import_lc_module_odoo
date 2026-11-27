@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_lc_indent" model="ir.sequence">
+            <field name="name">Import Indent</field>
+            <field name="code">lc.indent</field>
+            <field name="prefix">IND/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_lc_proforma_invoice" model="ir.sequence">
+            <field name="name">Proforma Invoice</field>
+            <field name="code">lc.proforma.invoice</field>
+            <field name="prefix">PI/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_lc_application" model="ir.sequence">
+            <field name="name">Letter of Credit</field>
+            <field name="code">lc.application</field>
+            <field name="prefix">LC/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_lc_amendment" model="ir.sequence">
+            <field name="name">LC Amendment</field>
+            <field name="code">lc.amendment</field>
+            <field name="prefix">AMD/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_lc_shipment" model="ir.sequence">
+            <field name="name">Import Shipment</field>
+            <field name="code">lc.shipment</field>
+            <field name="prefix">SHP/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_lc_document" model="ir.sequence">
+            <field name="name">Trade Document</field>
+            <field name="code">lc.doc</field>
+            <field name="prefix">DOC/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_lc_customs_clearance" model="ir.sequence">
+            <field name="name">Customs Clearance</field>
+            <field name="code">lc.customs</field>
+            <field name="prefix">CLR/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

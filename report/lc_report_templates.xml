@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ -->
+    <!-- 1. Shipment Landed Cost Sheet (PDF)                           -->
+    <!-- ============================================================ -->
+    <template id="report_shipment_landed_cost_document">
+        <t t-set="layout_document_title">
+            <span>Shipment Landed Cost Sheet #</span><span t-field="o.name"/>
+        </t>
+        <t t-call="web.external_layout"
+           company="o.company_id.sudo()"
+           layout_document_title="layout_document_title">
+            <div class="page">
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <strong>LC Reference:</strong> <span t-field="o.lc_id.lc_number"/> (<span t-field="o.lc_id.name"/>)<br/>
+                        <strong>Supplier:</strong> <span t-field="o.partner_id.name"/><br/>
+                        <strong>BL / AWB No:</strong> <span t-field="o.bl_awb_number"/><br/>
+                        <strong>Vessel / Flight:</strong> <span t-field="o.vessel_flight_name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Port of Loading:</strong> <span t-field="o.pol_id.name"/><br/>
+                        <strong>Port of Discharge:</strong> <span t-field="o.pod_id.name"/><br/>
+                        <strong>ETA / Arrival:</strong> <span t-field="o.eta"/> / <span t-field="o.actual_arrival_date"/><br/>
+                        <strong>Status:</strong> <span t-field="o.state"/>
+                    </div>
+                </div>
+
+                <h5 class="mt-3 mb-2">Shipped &amp; Received Goods</h5>
+                <table class="table table-sm table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Shipped Qty</th>
+                            <th class="text-end">Received Qty</th>
+                            <th class="text-end">Damaged</th>
+                            <th class="text-end">Short</th>
+                            <th class="text-end">Unit Price</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="o.line_ids" t-as="line">
+                            <td><span t-field="line.product_id.display_name"/></td>
+                            <td class="text-end"><span t-field="line.product_qty"/></td>
+                            <td class="text-end"><span t-field="line.received_qty"/></td>
+                            <td class="text-end"><span t-field="line.damaged_qty"/></td>
+                            <td class="text-end"><span t-field="line.short_qty"/></td>
+                            <td class="text-end"><span t-field="line.price_unit"/></td>
+                            <td class="text-end"><span t-field="line.price_subtotal" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="row mt-4">
+                    <div class="col-6">
+                        <t t-if="o.customs_clearance_ids">
+                            <h5 class="mb-2">Customs Clearance (B/E)</h5>
+                            <table class="table table-sm table-bordered">
+                                <tbody>
+                                    <t t-foreach="o.customs_clearance_ids" t-as="clr">
+                                        <tr>
+                                            <td><strong>B/E No:</strong> <span t-field="clr.be_number"/> (<span t-field="clr.be_date"/>)</td>
+                                            <td class="text-end"><span t-field="clr.total_duty_amount" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                    <div class="col-6">
+                        <h5 class="mb-2">Landed Cost Breakdown (Company Currency)</h5>
+                        <table class="table table-sm table-bordered">
+                            <tbody>
+                                <tr>
+                                    <td>Product Cost (FOB / C&amp;F)</td>
+                                    <td class="text-end"><span t-field="o.amount_total_company" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                </tr>
+                                <tr>
+                                    <td>Freight Charges</td>
+                                    <td class="text-end"><span t-field="o.cost_freight" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                </tr>
+                                <tr>
+                                    <td>Marine Insurance</td>
+                                    <td class="text-end"><span t-field="o.cost_insurance" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                </tr>
+                                <tr>
+                                    <td>C&amp;F Service Charges</td>
+                                    <td class="text-end"><span t-field="o.cost_cnf" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                </tr>
+                                <tr>
+                                    <td>Customs Duty &amp; Taxes (Non-Recoverable)</td>
+                                    <td class="text-end"><span t-field="o.cost_customs_duty" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                </tr>
+                                <tr>
+                                    <td>Other Handling Costs</td>
+                                    <td class="text-end"><span t-field="o.cost_other" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                </tr>
+                                <tr class="table-primary fw-bold">
+                                    <td>Total Landed Cost</td>
+                                    <td class="text-end"><span t-field="o.total_landed_cost_bdt" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                </tr>
+                                <tr class="fw-bold">
+                                    <td>Per Unit Landed Cost</td>
+                                    <td class="text-end"><span t-field="o.unit_landed_cost_bdt" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_shipment_landed_cost">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="lc_flow.report_shipment_landed_cost_document" lang="o.partner_id.lang"/>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- 2. LC Summary Report (PDF)                                    -->
+    <!-- ============================================================ -->
+    <template id="report_lc_summary_document">
+        <t t-set="layout_document_title">
+            <span>Letter of Credit Summary #</span><span t-out="o.lc_number or o.name"/>
+        </t>
+        <t t-call="web.external_layout"
+           company="o.company_id.sudo()"
+           layout_document_title="layout_document_title">
+            <div class="page">
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <strong>Internal Ref:</strong> <span t-field="o.name"/><br/>
+                        <strong>Bank LC No:</strong> <span t-field="o.lc_number"/><br/>
+                        <strong>LC Type:</strong> <span t-field="o.lc_type_id.name"/><br/>
+                        <strong>Beneficiary:</strong> <span t-field="o.partner_id.name"/><br/>
+                        <strong>Issuing Bank:</strong> <span t-field="o.issuing_bank_id.name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>LC Amount:</strong> <span t-field="o.lc_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/><br/>
+                        <strong>Company Equivalent:</strong> <span t-field="o.lc_amount_company" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/><br/>
+                        <strong>Issue Date:</strong> <span t-field="o.issue_date"/><br/>
+                        <strong>Latest Shipment:</strong> <span t-field="o.latest_shipment_date"/><br/>
+                        <strong>Expiry Date:</strong> <span t-field="o.expiry_date"/>
+                    </div>
+                </div>
+
+                <h5 class="mt-3 mb-2">Margin, Bank Charges &amp; Utilization</h5>
+                <table class="table table-sm table-bordered mb-4">
+                    <tbody>
+                        <tr>
+                            <th>Required Margin (%)</th>
+                            <td><span t-field="o.margin_percent"/>%</td>
+                            <th>Actual Margin Paid</th>
+                            <td><span t-field="o.actual_margin_paid" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                        </tr>
+                        <tr>
+                            <th>Bank Charges</th>
+                            <td><span t-field="o.bank_charges_amount" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                            <th>Shipped / Remaining</th>
+                            <td>
+                                <span t-field="o.shipped_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/> /
+                                <span t-field="o.remaining_amount" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                (<span t-field="o.utilization_rate"/>%)
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <t t-if="o.shipment_ids">
+                    <h5 class="mb-2">Shipments Under This LC</h5>
+                    <table class="table table-sm table-bordered mb-4">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Shipment</th>
+                                <th>BL / AWB</th>
+                                <th>ETA</th>
+                                <th class="text-end">Value</th>
+                                <th class="text-end">Landed Cost (BDT)</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="o.shipment_ids" t-as="shp">
+                                <td><span t-field="shp.name"/></td>
+                                <td><span t-field="shp.bl_awb_number"/></td>
+                                <td><span t-field="shp.eta"/></td>
+                                <td class="text-end"><span t-field="shp.amount_total" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/></td>
+                                <td class="text-end"><span t-field="shp.total_landed_cost_bdt" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/></td>
+                                <td><span t-field="shp.state"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+
+                <t t-if="o.amendment_ids">
+                    <h5 class="mb-2">Amendment History</h5>
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Ref</th>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Old Value</th>
+                                <th>New Value</th>
+                                <th>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="o.amendment_ids" t-as="amd">
+                                <td><span t-field="amd.name"/></td>
+                                <td><span t-field="amd.amendment_date"/></td>
+                                <td><span t-field="amd.amendment_type"/></td>
+                                <td><span t-field="amd.old_value_display"/></td>
+                                <td><span t-field="amd.new_value_display"/></td>
+                                <td><span t-field="amd.reason"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_lc_summary">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="lc_flow.report_lc_summary_document" lang="o.partner_id.lang"/>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- 3. Proforma Invoice Summary (PDF)                             -->
+    <!-- ============================================================ -->
+    <template id="report_pi_summary_document">
+        <t t-set="layout_document_title">
+            <span>Proforma Invoice #</span><span t-out="o.pi_number or o.name"/>
+        </t>
+        <t t-call="web.external_layout"
+           company="o.company_id.sudo()"
+           layout_document_title="layout_document_title">
+            <div class="page">
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <strong>Internal Ref:</strong> <span t-field="o.name"/><br/>
+                        <strong>Supplier PI No:</strong> <span t-field="o.pi_number"/><br/>
+                        <strong>Supplier:</strong> <span t-field="o.partner_id.name"/><br/>
+                        <strong>Source Indent:</strong> <span t-field="o.indent_id.name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>PI Date:</strong> <span t-field="o.pi_date"/><br/>
+                        <strong>Incoterm:</strong> <span t-field="o.incoterm_id.name"/><br/>
+                        <strong>Payment Terms:</strong> <span t-field="o.payment_term_id.name"/><br/>
+                        <strong>Ports:</strong> <span t-field="o.pol_id.name"/> → <span t-field="o.pod_id.name"/>
+                    </div>
+                </div>
+
+                <table class="table table-sm table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Product</th>
+                            <th>HS Code</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Unit Price</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="o.line_ids" t-as="line">
+                            <td><span t-field="line.product_id.display_name"/></td>
+                            <td><span t-field="line.hs_code"/></td>
+                            <td class="text-end"><span t-field="line.product_qty"/></td>
+                            <td class="text-end"><span t-field="line.price_unit"/></td>
+                            <td class="text-end"><span t-field="line.price_subtotal" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold">
+                            <td colspan="4" class="text-end">Total</td>
+                            <td class="text-end"><span t-field="o.amount_total" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_pi_summary">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="lc_flow.report_pi_summary_document" lang="o.partner_id.lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>

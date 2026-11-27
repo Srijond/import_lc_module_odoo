@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ -->
+    <!-- 1. LC Analytics (Pivot & Graph)                               -->
+    <!-- ============================================================ -->
+    <record id="view_lc_application_pivot" model="ir.ui.view">
+        <field name="name">lc.application.pivot</field>
+        <field name="model">lc.application</field>
+        <field name="arch" type="xml">
+            <pivot string="LC Exposure Analytics">
+                <field name="issuing_bank_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="lc_amount_company" type="measure"/>
+                <field name="actual_margin_paid" type="measure"/>
+                <field name="bank_charges_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lc_application_graph" model="ir.ui.view">
+        <field name="name">lc.application.graph</field>
+        <field name="model">lc.application</field>
+        <field name="arch" type="xml">
+            <graph string="LC Exposure by Bank &amp; Supplier" type="bar">
+                <field name="issuing_bank_id"/>
+                <field name="lc_amount_company" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_lc_analytics" model="ir.actions.act_window">
+        <field name="name">LC Exposure Analytics</field>
+        <field name="res_model">lc.application</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- 2. Shipment & Landed Cost Analytics (Pivot & Graph)           -->
+    <!-- ============================================================ -->
+    <record id="view_lc_shipment_pivot" model="ir.ui.view">
+        <field name="name">lc.shipment.pivot</field>
+        <field name="model">lc.shipment</field>
+        <field name="arch" type="xml">
+            <pivot string="Shipment &amp; Landed Cost Analytics">
+                <field name="partner_id" type="row"/>
+                <field name="shipment_date" interval="month" type="col"/>
+                <field name="amount_total_company" type="measure"/>
+                <field name="cost_freight" type="measure"/>
+                <field name="cost_customs_duty" type="measure"/>
+                <field name="cost_cnf" type="measure"/>
+                <field name="total_landed_cost_bdt" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lc_shipment_graph" model="ir.ui.view">
+        <field name="name">lc.shipment.graph</field>
+        <field name="model">lc.shipment</field>
+        <field name="arch" type="xml">
+            <graph string="Shipment Landed Cost Analysis" type="bar">
+                <field name="partner_id"/>
+                <field name="total_landed_cost_bdt" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_shipment_analytics" model="ir.actions.act_window">
+        <field name="name">Shipment &amp; Cost Analytics</field>
+        <field name="res_model">lc.shipment</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- 3. Customs Duty Analytics (Pivot & Graph)                     -->
+    <!-- ============================================================ -->
+    <record id="view_lc_customs_clearance_pivot" model="ir.ui.view">
+        <field name="name">lc.customs.clearance.pivot</field>
+        <field name="model">lc.customs.clearance</field>
+        <field name="arch" type="xml">
+            <pivot string="Customs Duty &amp; C&amp;F Analytics">
+                <field name="cnf_agent_id" type="row"/>
+                <field name="be_date" interval="month" type="col"/>
+                <field name="assessable_value_bdt" type="measure"/>
+                <field name="total_duty_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lc_customs_clearance_graph" model="ir.ui.view">
+        <field name="name">lc.customs.clearance.graph</field>
+        <field name="model">lc.customs.clearance</field>
+        <field name="arch" type="xml">
+            <graph string="Customs Duty by C&amp;F Agent" type="bar">
+                <field name="cnf_agent_id"/>
+                <field name="total_duty_amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_customs_analytics" model="ir.actions.act_window">
+        <field name="name">Customs Duty Analytics</field>
+        <field name="res_model">lc.customs.clearance</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+    </record>
+</odoo>

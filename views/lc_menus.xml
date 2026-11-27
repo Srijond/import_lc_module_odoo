@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ -->
+    <!-- Root Menu                                                     -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_flow_root"
+        name="Import &amp; LC"
+        sequence="35"
+        groups="lc_flow.group_lc_user"/>
+
+    <!-- ============================================================ -->
+    <!-- Homepage Dashboard                                            -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_dashboard"
+        name="Dashboard"
+        parent="menu_lc_flow_root"
+        action="action_lc_dashboard"
+        sequence="1"/>
+
+    <!-- ============================================================ -->
+    <!-- Import Operations (Custom LC Models)                          -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_operations"
+        name="Import Operations"
+        parent="menu_lc_flow_root"
+        sequence="10"/>
+
+    <menuitem id="menu_lc_indent"
+        name="Import Indents"
+        parent="menu_lc_operations"
+        action="action_lc_indent"
+        sequence="10"/>
+
+    <menuitem id="menu_lc_proforma_invoice"
+        name="Proforma Invoices"
+        parent="menu_lc_operations"
+        action="action_lc_proforma_invoice"
+        sequence="20"/>
+
+    <menuitem id="menu_lc_application"
+        name="Letters of Credit"
+        parent="menu_lc_operations"
+        action="action_lc_application"
+        sequence="30"/>
+
+    <menuitem id="menu_lc_amendment"
+        name="LC Amendments"
+        parent="menu_lc_operations"
+        action="action_lc_amendment"
+        sequence="40"/>
+
+    <menuitem id="menu_lc_shipment"
+        name="Shipments"
+        parent="menu_lc_operations"
+        action="action_lc_shipment"
+        sequence="50"/>
+
+    <menuitem id="menu_lc_customs_clearance"
+        name="Customs Clearance (B/E)"
+        parent="menu_lc_operations"
+        action="action_lc_customs_clearance"
+        sequence="60"/>
+
+    <menuitem id="menu_lc_document"
+        name="Trade Documents"
+        parent="menu_lc_operations"
+        action="action_lc_document"
+        sequence="70"/>
+
+    <!-- ============================================================ -->
+    <!-- Purchase (Linked from Odoo Purchase)                          -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_purchase"
+        name="Purchase"
+        parent="menu_lc_flow_root"
+        sequence="20"/>
+
+    <menuitem id="menu_lc_purchase_orders"
+        name="Purchase Orders"
+        parent="menu_lc_purchase"
+        action="purchase.purchase_form_action"
+        sequence="10"/>
+
+    <!-- ============================================================ -->
+    <!-- Vendors / Parties (Context-Driven Auto Party Type)            -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_vendors"
+        name="Parties &amp; Vendors"
+        parent="menu_lc_flow_root"
+        sequence="25"/>
+
+    <menuitem id="menu_lc_party_vendors"
+        name="Foreign Suppliers"
+        parent="menu_lc_vendors"
+        action="action_lc_party_vendors"
+        sequence="10"/>
+
+    <menuitem id="menu_lc_party_banks"
+        name="Banks"
+        parent="menu_lc_vendors"
+        action="action_lc_party_banks"
+        sequence="20"/>
+
+    <menuitem id="menu_lc_party_cnf_agents"
+        name="C&amp;F Agents"
+        parent="menu_lc_vendors"
+        action="action_lc_party_cnf_agents"
+        sequence="30"/>
+
+    <menuitem id="menu_lc_party_indentors"
+        name="Local Indentors"
+        parent="menu_lc_vendors"
+        action="action_lc_party_indentors"
+        sequence="40"/>
+
+    <menuitem id="menu_lc_party_shipping"
+        name="Shipping Lines"
+        parent="menu_lc_vendors"
+        action="action_lc_party_shipping"
+        sequence="50"/>
+
+    <menuitem id="menu_lc_party_customers"
+        name="Customers"
+        parent="menu_lc_vendors"
+        action="action_lc_party_customers"
+        sequence="60"/>
+
+    <menuitem id="menu_lc_supplier_list"
+        name="All Vendors"
+        parent="menu_lc_vendors"
+        action="account.res_partner_action_supplier"
+        sequence="70"/>
+
+    <menuitem id="menu_lc_supplier_bills"
+        name="Vendor Bills"
+        parent="menu_lc_vendors"
+        action="account.res_partner_action_supplier_bills"
+        sequence="80"/>
+
+    <!-- ============================================================ -->
+    <!-- Products                                                      -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_products"
+        name="Products"
+        parent="menu_lc_flow_root"
+        sequence="30"/>
+
+    <menuitem id="menu_lc_product_template"
+        name="Products"
+        parent="menu_lc_products"
+        action="product.product_template_action_all"
+        sequence="10"/>
+
+    <menuitem id="menu_lc_product_variants"
+        name="Product Variants"
+        parent="menu_lc_products"
+        action="stock.product_template_action_product"
+        sequence="20"/>
+
+    <!-- ============================================================ -->
+    <!-- Inventory / Warehouse                                         -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_inventory"
+        name="Inventory"
+        parent="menu_lc_flow_root"
+        sequence="40"/>
+
+    <menuitem id="menu_lc_inventory_explorer"
+        name="Inventory Explorer"
+        parent="menu_lc_inventory"
+        action="action_lc_inventory_explorer"
+        sequence="5"/>
+
+    <menuitem id="menu_lc_receipts"
+        name="Receipts"
+        parent="menu_lc_inventory"
+        action="stock.action_picking_tree_incoming"
+        sequence="10"/>
+
+    <menuitem id="menu_lc_all_transfers"
+        name="All Transfers"
+        parent="menu_lc_inventory"
+        action="stock.action_picking_tree_all"
+        sequence="20"/>
+
+    <menuitem id="menu_lc_stock_moves"
+        name="Stock Moves"
+        parent="menu_lc_inventory"
+        action="stock.stock_move_line_action"
+        sequence="30"/>
+
+    <menuitem id="menu_lc_landed_costs"
+        name="Landed Costs"
+        parent="menu_lc_inventory"
+        action="stock_landed_costs.action_stock_landed_cost"
+        sequence="40"/>
+
+    <!-- ============================================================ -->
+    <!-- Accounting                                                    -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_accounting"
+        name="Accounting"
+        parent="menu_lc_flow_root"
+        sequence="50"
+        groups="account.group_account_invoice"/>
+
+    <menuitem id="menu_lc_vendor_bills"
+        name="Vendor Bills"
+        parent="menu_lc_accounting"
+        action="account.action_move_in_invoice_type"
+        sequence="10"/>
+
+    <menuitem id="menu_lc_vendor_refunds"
+        name="Vendor Refunds / Credit Notes"
+        parent="menu_lc_accounting"
+        action="account.action_move_in_refund_type"
+        sequence="20"/>
+
+    <menuitem id="menu_lc_payments"
+        name="Payments"
+        parent="menu_lc_accounting"
+        action="account.action_account_payments_payable"
+        sequence="30"/>
+
+    <menuitem id="menu_lc_journal_entries"
+        name="Journal Entries"
+        parent="menu_lc_accounting"
+        action="account.action_account_moves_all_a"
+        sequence="40"/>
+
+    <!-- ============================================================ -->
+    <!-- Reporting & Analytics                                         -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_reporting"
+        name="Reporting"
+        parent="menu_lc_flow_root"
+        sequence="60"/>
+
+    <menuitem id="menu_lc_analytics"
+        name="LC Exposure Analytics"
+        parent="menu_lc_reporting"
+        action="action_lc_analytics"
+        sequence="10"/>
+
+    <menuitem id="menu_lc_shipment_analytics"
+        name="Shipment &amp; Cost Analytics"
+        parent="menu_lc_reporting"
+        action="action_shipment_analytics"
+        sequence="20"/>
+
+    <menuitem id="menu_lc_customs_analytics"
+        name="Customs Duty Analytics"
+        parent="menu_lc_reporting"
+        action="action_customs_analytics"
+        sequence="30"/>
+
+    <!-- ============================================================ -->
+    <!-- Configuration                                                 -->
+    <!-- ============================================================ -->
+    <menuitem id="menu_lc_configuration"
+        name="Configuration"
+        parent="menu_lc_flow_root"
+        sequence="90"
+        groups="lc_flow.group_lc_manager"/>
+
+    <menuitem id="menu_lc_port"
+        name="Ports"
+        parent="menu_lc_configuration"
+        action="action_lc_port"
+        sequence="10"/>
+
+    <menuitem id="menu_lc_type"
+        name="LC Types"
+        parent="menu_lc_configuration"
+        action="action_lc_type"
+        sequence="20"/>
+
+    <menuitem id="menu_lc_ui_settings"
+        name="UI &amp; Layout Settings"
+        parent="menu_lc_configuration"
+        action="action_lc_flow_ui_settings"
+        sequence="90"/>
+</odoo>

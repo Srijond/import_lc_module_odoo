@@ -1,0 +1,36 @@
+.o_lc_inv_explorer {
+    background-color: $o-webclient-background-color;
+
+    .o_lc_inv_left {
+        width: 34%;
+        min-width: 300px;
+        max-width: 440px;
+
+        @media (max-width: 991px) {
+            width: 100%;
+            max-width: none;
+            max-height: 40%;
+            border-end: none !important;
+            border-bottom: 1px solid $border-color;
+        }
+    }
+
+    .o_lc_inv_pane_header {
+        min-height: 46px;
+        background-color: $o-view-background-color;
+    }
+
+    .o_lc_inv_table th {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: #6c757d;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .o_lc_inv_row_active {
+        background-color: rgba($o-brand-primary, 0.12) !important;
+        box-shadow: inset 3px 0 0 $o-brand-primary;
+    }
+}

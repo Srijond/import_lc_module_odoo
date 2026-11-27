@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lc_customs_clearance_list" model="ir.ui.view">
+        <field name="name">lc.customs.clearance.list</field>
+        <field name="model">lc.customs.clearance</field>
+        <field name="arch" type="xml">
+            <list string="Customs Clearance &amp; B/E" decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="be_number"/>
+                <field name="be_date"/>
+                <field name="shipment_id"/>
+                <field name="lc_id"/>
+                <field name="cnf_agent_id"/>
+                <field name="assessable_value_bdt" sum="Total Assessment"/>
+                <field name="total_duty_amount" sum="Total Duty"/>
+                <field name="state" widget="badge"
+                    decoration-info="state in ('be_submitted', 'assessed', 'duty_paid')"
+                    decoration-success="state in ('released', 'delivered')"
+                    decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lc_customs_clearance_form" model="ir.ui.view">
+        <field name="name">lc.customs.clearance.form</field>
+        <field name="model">lc.customs.clearance</field>
+        <field name="arch" type="xml">
+            <form string="Customs Clearance &amp; Bill of Entry">
+                <header>
+                    <button name="action_submit_be" string="Submit B/E" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_mark_assessed" string="Mark Assessed" type="object" class="btn-primary" invisible="state not in ('draft', 'be_submitted')"/>
+                    <button name="action_mark_duty_paid" string="Record Duty Payment" type="object" class="btn-primary" invisible="state != 'assessed'"/>
+                    <button name="action_release" string="Customs Released" type="object" class="btn-success" invisible="state != 'duty_paid'"/>
+                    <button name="action_deliver" string="Delivered to Warehouse" type="object" class="btn-success" invisible="state != 'released'"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'be_submitted', 'assessed')"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object" invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,be_submitted,assessed,duty_paid,released,delivered"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="o_form_label">Customs Clearance</span>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Bill of Entry (ASYCUDA) &amp; C&amp;F">
+                            <field name="shipment_id" readonly="state != 'draft'"/>
+                            <field name="lc_id"/>
+                            <field name="cnf_agent_id" readonly="state in ('released', 'delivered')" domain="['|', ('party_type', '=', 'cnf_agent'), ('party_type', '=', False)]" context="{'default_party_type': 'cnf_agent', 'default_is_company': True}"/>
+                            <field name="customs_house_id"/>
+                            <field name="be_number" readonly="state in ('released', 'delivered')"/>
+                            <field name="be_date" readonly="state in ('released', 'delivered')"/>
+                        </group>
+                        <group string="IGM &amp; Manifest">
+                            <field name="igm_number"/>
+                            <field name="igm_date"/>
+                            <field name="igm_item_no"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Customs Assessment">
+                            <field name="assessable_value_bdt"/>
+                            <field name="total_duty_amount"/>
+                        </group>
+                        <group string="Payment &amp; Release Milestones">
+                            <field name="duty_payment_ref"/>
+                            <field name="duty_payment_date"/>
+                            <field name="release_order_number"/>
+                            <field name="release_date"/>
+                            <field name="delivery_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Duty &amp; Tax Breakdown" name="duty_lines">
+                            <field name="duty_line_ids" readonly="state in ('duty_paid', 'released', 'delivered')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="duty_type"/>
+                                    <field name="name"/>
+                                    <field name="rate_percent"/>
+                                    <field name="amount"/>
+                                    <field name="is_recoverable"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="total_duty_amount"/>
+                            </group>
+                        </page>
+                        <page string="Assessment Notes" name="notes">
+                            <field name="notes" placeholder="Customs examination, assessment notes or queries..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lc_customs_clearance_search" model="ir.ui.view">
+        <field name="name">lc.customs.clearance.search</field>
+        <field name="model">lc.customs.clearance</field>
+        <field name="arch" type="xml">
+            <search string="Customs Clearance">
+                <field name="name"/>
+                <field name="be_number"/>
+                <field name="shipment_id"/>
+                <field name="lc_id"/>
+                <field name="cnf_agent_id"/>
+                <filter name="be_submitted" string="B/E Submitted" domain="[('state', '=', 'be_submitted')]"/>
+                <filter name="assessed" string="Assessed" domain="[('state', '=', 'assessed')]"/>
+                <filter name="duty_paid" string="Duty Paid" domain="[('state', '=', 'duty_paid')]"/>
+                <filter name="released" string="Released" domain="[('state', '=', 'released')]"/>
+                <group>
+                    <filter name="group_cnf" string="C&amp;F Agent" context="{'group_by': 'cnf_agent_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lc_customs_clearance" model="ir.actions.act_window">
+        <field name="name">Customs Clearance</field>
+        <field name="res_model">lc.customs.clearance</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

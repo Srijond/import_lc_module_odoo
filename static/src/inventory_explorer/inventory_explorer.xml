@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="lc_flow.InventoryExplorer">
+        <div class="o_lc_inv_explorer h-100 d-flex flex-column flex-lg-row overflow-hidden">
+            <!-- ============================================================ -->
+            <!-- LEFT PANE: Inventory / Location List                          -->
+            <!-- ============================================================ -->
+            <div class="o_lc_inv_left d-flex flex-column border-end bg-view">
+                <div class="o_lc_inv_pane_header d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                    <h5 class="mb-0 fw-bold">Inventory List</h5>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-primary" t-on-click="() => this.createLocation()" title="Create Location">
+                            <i class="fa fa-plus"/>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-light border" t-on-click="() => this.searchLocations()" title="Refresh">
+                            <i t-attf-class="fa fa-refresh {{ this.state.loadingLeft ? 'fa-spin' : '' }}"/>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Left Filters -->
+                <div class="o_lc_inv_filters p-2 border-bottom bg-light">
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <input type="text"
+                                   class="form-control form-control-sm"
+                                   placeholder="Location Name..."
+                                   t-att-value="this.state.leftFilters.name"
+                                   t-on-input="(ev) => { this.state.leftFilters.name = ev.target.value; }"
+                                   t-on-keydown="(ev) => ev.key === 'Enter' and this.searchLocations()"/>
+                        </div>
+                        <div class="col-6">
+                            <select class="form-select form-select-sm"
+                                    t-att-value="this.state.leftFilters.usage"
+                                    t-on-change="(ev) => { this.state.leftFilters.usage = ev.target.value; this.searchLocations(); }">
+                                <option value="all">Type: All</option>
+                                <option value="internal">Internal</option>
+                                <option value="transit">Transit</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <select class="form-select form-select-sm"
+                                    t-att-value="this.state.leftFilters.warehouse_id"
+                                    t-on-change="(ev) => { this.state.leftFilters.warehouse_id = ev.target.value; this.searchLocations(); }">
+                                <option value="">Warehouse: All</option>
+                                <t t-foreach="this.state.warehouses" t-as="wh" t-key="wh.id">
+                                    <option t-att-value="wh.id" t-out="wh.name"/>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="col-12 d-grid">
+                            <button type="button" class="btn btn-sm btn-primary" t-on-click="() => this.searchLocations()">
+                                <i class="fa fa-search me-1"/>Search
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Left Location Table -->
+                <div class="flex-grow-1 overflow-y-auto">
+                    <table class="table table-sm table-hover mb-0 o_lc_inv_table">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>#</th>
+                                <th>Inventory</th>
+                                <th>Warehouse</th>
+                                <th class="text-end">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="this.state.locations" t-as="loc" t-key="loc.id">
+                                <tr class="cursor-pointer"
+                                    t-att-class="{ 'o_lc_inv_row_active': this.state.selectedLocation?.id === loc.id }"
+                                    t-on-click="() => this.selectLocation(loc)">
+                                    <td class="text-muted small" t-out="loc_index + 1"/>
+                                    <td>
+                                        <div class="fw-semibold text-truncate" style="max-width: 150px;" t-out="loc.complete_name"/>
+                                        <span class="badge text-bg-light text-muted border small" t-out="loc.usage_label"/>
+                                    </td>
+                                    <td class="small text-muted" t-out="loc.warehouse_name"/>
+                                    <td class="text-end fw-semibold text-nowrap" t-out="this.formatNumber(loc.stock_balance)"/>
+                                </tr>
+                            </t>
+                            <tr t-if="!this.state.locations.length">
+                                <td colspan="4" class="text-center text-muted py-4">No inventory locations found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="px-3 py-2 border-top bg-light small text-muted d-flex justify-content-between">
+                    <span>Locations: <strong t-out="this.state.locations.length"/></span>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- RIGHT PANE: Product-wise Stock for Selected Location          -->
+            <!-- ============================================================ -->
+            <div class="o_lc_inv_right flex-grow-1 d-flex flex-column bg-view overflow-hidden">
+                <div class="o_lc_inv_pane_header d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="mb-0 fw-bold">
+                            <t t-if="this.state.selectedLocation" t-out="this.state.selectedLocation.complete_name"/>
+                            <t t-else="">Select an Inventory Location</t>
+                        </h5>
+                        <span t-if="this.state.selectedLocation" class="badge text-bg-info" t-out="this.state.selectedLocation.usage_label"/>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary"
+                                t-att-disabled="!this.state.selectedLocation"
+                                t-on-click="() => this.openProductLedger()">
+                            <i class="fa fa-history me-1"/>Product Ledger
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Filters -->
+                <div class="o_lc_inv_filters p-2 px-3 border-bottom bg-light">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-md-4">
+                            <select class="form-select form-select-sm"
+                                    t-att-value="this.state.rightFilters.category_id"
+                                    t-on-change="(ev) => { this.state.rightFilters.category_id = ev.target.value; this.searchStock(); }">
+                                <option value="">Category: All</option>
+                                <t t-foreach="this.state.categories" t-as="cat" t-key="cat.id">
+                                    <option t-att-value="cat.id" t-out="cat.complete_name"/>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <input type="text"
+                                   class="form-control form-control-sm"
+                                   placeholder="Search Product, SKU or Barcode..."
+                                   t-att-value="this.state.rightFilters.search"
+                                   t-on-input="(ev) => { this.state.rightFilters.search = ev.target.value; }"
+                                   t-on-keydown="(ev) => ev.key === 'Enter' and this.searchStock()"/>
+                        </div>
+                        <div class="col-12 col-md-3 d-flex gap-1">
+                            <button type="button" class="btn btn-sm btn-primary flex-grow-1" t-on-click="() => this.searchStock()">
+                                <i class="fa fa-search me-1"/>Search
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light border" t-on-click="() => this.resetRightFilters()" title="Reset Filters">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Stock Table -->
+                <div class="flex-grow-1 overflow-auto">
+                    <table class="table table-sm table-hover align-middle mb-0 o_lc_inv_table">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>SKU</th>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Barcode</th>
+                                <th class="text-end">Quantity</th>
+                                <th class="text-end">Reserved</th>
+                                <th class="text-end">Available</th>
+                                <th class="text-end">Unit Cost</th>
+                                <th class="text-end">Total Cost</th>
+                                <th>Vendor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="this.state.stockRows" t-as="row" t-key="row.product_id">
+                                <tr class="cursor-pointer" t-on-click="() => this.openProduct(row.product_id)">
+                                    <td class="small text-muted" t-out="row.sku"/>
+                                    <td class="fw-semibold" t-out="row.product_name"/>
+                                    <td class="small text-muted" t-out="row.category_name"/>
+                                    <td class="small text-muted" t-out="row.barcode"/>
+                                    <td class="text-end fw-bold">
+                                        <span t-out="this.formatNumber(row.quantity)"/>
+                                        <span class="small text-muted ms-1" t-out="row.uom_name"/>
+                                    </td>
+                                    <td class="text-end text-muted" t-out="this.formatNumber(row.reserved_quantity)"/>
+                                    <td class="text-end text-success fw-semibold" t-out="this.formatNumber(row.available_quantity)"/>
+                                    <td class="text-end text-nowrap" t-out="this.formatMoney(row.unit_cost)"/>
+                                    <td class="text-end fw-semibold text-nowrap" t-out="this.formatMoney(row.total_cost)"/>
+                                    <td class="small text-muted" t-out="row.vendor_name"/>
+                                </tr>
+                            </t>
+                            <tr t-if="!this.state.stockRows.length">
+                                <td colspan="10" class="text-center text-muted py-5">
+                                    <t t-if="this.state.loadingRight">Loading stock...</t>
+                                    <t t-else="">No stock records to view for this location.</t>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Right Footer Summary -->
+                <div class="px-3 py-2 border-top bg-light d-flex flex-wrap justify-content-between align-items-center small">
+                    <span class="text-muted">Products: <strong t-out="this.state.stockRows.length"/></span>
+                    <div class="d-flex gap-4">
+                        <span>Total Quantity: <strong class="text-dark" t-out="this.formatNumber(this.state.totalQty)"/></span>
+                        <span>Total Value: <strong class="text-primary" t-out="this.formatMoney(this.state.totalCost)"/></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lc_amendment_list" model="ir.ui.view">
+        <field name="name">lc.amendment.list</field>
+        <field name="model">lc.amendment</field>
+        <field name="arch" type="xml">
+            <list string="LC Amendments" decoration-muted="state == 'rejected'">
+                <field name="name"/>
+                <field name="lc_id"/>
+                <field name="amendment_date"/>
+                <field name="amendment_type"/>
+                <field name="old_value_display"/>
+                <field name="new_value_display"/>
+                <field name="bank_ref" optional="show"/>
+                <field name="state" widget="badge"
+                    decoration-info="state == 'approved'"
+                    decoration-success="state == 'applied'"
+                    decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lc_amendment_form" model="ir.ui.view">
+        <field name="name">lc.amendment.form</field>
+        <field name="model">lc.amendment</field>
+        <field name="arch" type="xml">
+            <form string="LC Amendment">
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary" groups="lc_flow.group_lc_manager" invisible="state != 'draft'"/>
+                    <button name="action_apply" string="Apply to LC" type="object" class="btn-primary" groups="lc_flow.group_lc_manager" invisible="state != 'approved'"/>
+                    <button name="action_reject" string="Reject" type="object" groups="lc_flow.group_lc_manager" invisible="state not in ('draft', 'approved')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved,applied"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="o_form_label">LC Amendment</span>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="lc_id" readonly="state != 'draft'"/>
+                            <field name="amendment_date" readonly="state != 'draft'"/>
+                            <field name="amendment_type" readonly="state != 'draft'"/>
+                            <field name="bank_ref" readonly="state == 'applied'"/>
+                            <field name="amendment_charge" readonly="state == 'applied'"/>
+                            <field name="company_currency_id" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Amended Values">
+                            <field name="old_date" invisible="amendment_type not in ('expiry_date', 'latest_shipment_date')"/>
+                            <field name="new_date" invisible="amendment_type not in ('expiry_date', 'latest_shipment_date')" readonly="state != 'draft'"/>
+                            <field name="old_amount" invisible="amendment_type != 'lc_amount'"/>
+                            <field name="new_amount" invisible="amendment_type != 'lc_amount'" readonly="state != 'draft'"/>
+                            <field name="old_terms" invisible="amendment_type != 'other'"/>
+                            <field name="new_terms" invisible="amendment_type != 'other'" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="reason" readonly="state != 'draft'"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lc_amendment_search" model="ir.ui.view">
+        <field name="name">lc.amendment.search</field>
+        <field name="model">lc.amendment</field>
+        <field name="arch" type="xml">
+            <search string="LC Amendments">
+                <field name="name"/>
+                <field name="lc_id"/>
+                <field name="bank_ref"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="applied" string="Applied" domain="[('state', '=', 'applied')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lc_amendment" model="ir.actions.act_window">
+        <field name="name">LC Amendments</field>
+        <field name="res_model">lc.amendment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

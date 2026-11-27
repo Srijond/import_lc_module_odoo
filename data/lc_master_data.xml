@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Default LC Types -->
+        <record id="lc_type_sight" model="lc.type">
+            <field name="sequence">10</field>
+            <field name="name">Sight LC (Irrevocable)</field>
+            <field name="code">SIGHT</field>
+            <field name="payment_timing">sight</field>
+            <field name="default_usance_days">0</field>
+            <field name="requires_margin">True</field>
+        </record>
+
+        <record id="lc_type_usance_90" model="lc.type">
+            <field name="sequence">20</field>
+            <field name="name">Usance LC (90 Days)</field>
+            <field name="code">USANCE_90</field>
+            <field name="payment_timing">usance</field>
+            <field name="default_usance_days">90</field>
+            <field name="requires_margin">True</field>
+        </record>
+
+        <record id="lc_type_usance_180" model="lc.type">
+            <field name="sequence">30</field>
+            <field name="name">Usance LC (180 Days)</field>
+            <field name="code">USANCE_180</field>
+            <field name="payment_timing">usance</field>
+            <field name="default_usance_days">180</field>
+            <field name="requires_margin">True</field>
+        </record>
+
+        <record id="lc_type_deferred" model="lc.type">
+            <field name="sequence">40</field>
+            <field name="name">Deferred Payment LC</field>
+            <field name="code">DEFERRED</field>
+            <field name="payment_timing">usance</field>
+            <field name="default_usance_days">120</field>
+            <field name="requires_margin">True</field>
+        </record>
+
+        <!-- Default Ports (Bangladesh + Key Sourcing Ports) -->
+        <record id="port_chattogram" model="lc.port">
+            <field name="name">Chattogram Sea Port</field>
+            <field name="code">BDCGP</field>
+            <field name="port_type">sea</field>
+            <field name="country_id" ref="base.bd"/>
+        </record>
+
+        <record id="port_mongla" model="lc.port">
+            <field name="name">Mongla Sea Port</field>
+            <field name="code">BDMGL</field>
+            <field name="port_type">sea</field>
+            <field name="country_id" ref="base.bd"/>
+        </record>
+
+        <record id="port_hsia" model="lc.port">
+            <field name="name">Hazrat Shahjalal Int'l Airport (Dhaka)</field>
+            <field name="code">BDDAC</field>
+            <field name="port_type">air</field>
+            <field name="country_id" ref="base.bd"/>
+        </record>
+
+        <record id="port_kamalapur_icd" model="lc.port">
+            <field name="name">Dhaka Kamalapur ICD</field>
+            <field name="code">BDICD</field>
+            <field name="port_type">land</field>
+            <field name="country_id" ref="base.bd"/>
+        </record>
+
+        <record id="port_benapole" model="lc.port">
+            <field name="name">Benapole Land Port</field>
+            <field name="code">BDBNP</field>
+            <field name="port_type">land</field>
+            <field name="country_id" ref="base.bd"/>
+        </record>
+
+        <record id="port_shenzhen" model="lc.port">
+            <field name="name">Shenzhen Port</field>
+            <field name="code">CNSZX</field>
+            <field name="port_type">sea</field>
+            <field name="country_id" ref="base.cn"/>
+        </record>
+
+        <record id="port_shanghai" model="lc.port">
+            <field name="name">Shanghai Port</field>
+            <field name="code">CNSHA</field>
+            <field name="port_type">sea</field>
+            <field name="country_id" ref="base.cn"/>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Port Views -->
+    <record id="view_lc_port_list" model="ir.ui.view">
+        <field name="name">lc.port.list</field>
+        <field name="model">lc.port</field>
+        <field name="arch" type="xml">
+            <list string="Ports" editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="port_type"/>
+                <field name="country_id"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lc_port_search" model="ir.ui.view">
+        <field name="name">lc.port.search</field>
+        <field name="model">lc.port</field>
+        <field name="arch" type="xml">
+            <search string="Ports">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="country_id"/>
+                <filter name="sea" string="Sea Ports" domain="[('port_type', '=', 'sea')]"/>
+                <filter name="air" string="Air Ports" domain="[('port_type', '=', 'air')]"/>
+                <filter name="land" string="Land / ICD" domain="[('port_type', '=', 'land')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lc_port" model="ir.actions.act_window">
+        <field name="name">Ports</field>
+        <field name="res_model">lc.port</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- LC Type Views -->
+    <record id="view_lc_type_list" model="ir.ui.view">
+        <field name="name">lc.type.list</field>
+        <field name="model">lc.type</field>
+        <field name="arch" type="xml">
+            <list string="LC Types" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="payment_timing"/>
+                <field name="default_usance_days"/>
+                <field name="requires_margin"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_lc_type" model="ir.actions.act_window">
+        <field name="name">LC Types</field>
+        <field name="res_model">lc.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

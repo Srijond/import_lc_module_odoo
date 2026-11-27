@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lc_indent_list" model="ir.ui.view">
+        <field name="name">lc.indent.list</field>
+        <field name="model">lc.indent</field>
+        <field name="arch" type="xml">
+            <list string="Import Indents" decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="indent_ref" optional="show"/>
+                <field name="indentor_id"/>
+                <field name="partner_id"/>
+                <field name="indent_date"/>
+                <field name="validity_date" optional="show"/>
+                <field name="currency_id" optional="hide"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="state" widget="badge"
+                    decoration-info="state == 'confirmed'"
+                    decoration-success="state == 'pi_created'"
+                    decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lc_indent_form" model="ir.ui.view">
+        <field name="name">lc.indent.form</field>
+        <field name="model">lc.indent</field>
+        <field name="arch" type="xml">
+            <form string="Import Indent">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_create_pi" string="Create PI" type="object" class="btn-primary" invisible="state not in ('confirmed', 'pi_created')"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'confirmed')"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object" invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,pi_created"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_pis" type="object" class="oe_stat_button" icon="fa-file-text-o" invisible="pi_count == 0">
+                            <field name="pi_count" widget="statinfo" string="Proforma Invoices"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <span class="o_form_label">Import Indent</span>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="indentor_id" readonly="state != 'draft'" domain="['|', ('party_type', '=', 'indentor'), ('party_type', '=', False)]" context="{'default_party_type': 'indentor', 'default_is_company': True}"/>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="indent_ref" readonly="state != 'draft'"/>
+                            <field name="currency_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="indent_date" readonly="state != 'draft'"/>
+                            <field name="validity_date" readonly="state != 'draft'"/>
+                            <field name="incoterm_id" readonly="state != 'draft'"/>
+                            <field name="payment_term_id" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Products" name="lines">
+                            <field name="line_ids" readonly="state not in ('draft', 'confirmed')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id"/>
+                                    <field name="name"/>
+                                    <field name="uom_id"/>
+                                    <field name="product_qty"/>
+                                    <field name="price_unit"/>
+                                    <field name="price_subtotal"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount_total"/>
+                            </group>
+                        </page>
+                        <page string="Terms &amp; Notes" name="notes">
+                            <field name="notes" placeholder="Indentor offer terms, remarks..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lc_indent_search" model="ir.ui.view">
+        <field name="name">lc.indent.search</field>
+        <field name="model">lc.indent</field>
+        <field name="arch" type="xml">
+            <search string="Import Indents">
+                <field name="name"/>
+                <field name="indent_ref"/>
+                <field name="indentor_id"/>
+                <field name="partner_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="pi_created" string="PI Created" domain="[('state', '=', 'pi_created')]"/>
+                <group>
+                    <filter name="group_supplier" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_indentor" string="Indentor" context="{'group_by': 'indentor_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lc_indent" model="ir.actions.act_window">
+        <field name="name">Import Indents</field>
+        <field name="res_model">lc.indent</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

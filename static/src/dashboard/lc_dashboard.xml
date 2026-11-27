@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="lc_flow.Dashboard">
+        <div class="o_lc_dashboard h-100 overflow-y-auto p-3 p-lg-4">
+            <!-- Header & Quick Actions -->
+            <div class="o_lc_dash_header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <div>
+                    <h2 class="mb-1 fw-bold">Import &amp; LC Command Center</h2>
+                    <div class="text-muted small">
+                        <span t-out="this.state.data?.company_name"/> · Live overview of Indents, PIs, LCs, Shipments, Customs &amp; Landed Costs
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.createRecord('lc.indent', 'New Indent')">
+                        <i class="fa fa-plus me-1"/>Indent
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.createRecord('lc.proforma.invoice', 'New Proforma Invoice')">
+                        <i class="fa fa-plus me-1"/>PI
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary" t-on-click="() => this.createRecord('lc.application', 'New LC Application')">
+                        <i class="fa fa-plus me-1"/>New LC
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" t-on-click="() => this.createRecord('lc.shipment', 'New Shipment')">
+                        <i class="fa fa-plus me-1"/>Shipment
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" t-on-click="() => this.createRecord('lc.customs.clearance', 'New Customs Clearance')">
+                        <i class="fa fa-plus me-1"/>B/E
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light border" t-on-click="() => this.loadData()" title="Refresh Dashboard">
+                        <i t-attf-class="fa fa-refresh {{ this.state.loading ? 'fa-spin' : '' }}"/>
+                    </button>
+                </div>
+            </div>
+
+            <t t-if="this.state.data">
+                <!-- 6-Stage End-to-End Import Lifecycle Pipeline -->
+                <div class="o_lc_pipeline_card card border-0 shadow-sm mb-4">
+                    <div class="card-body py-3 px-3">
+                        <div class="small text-uppercase fw-bold text-muted mb-2">End-to-End Import Pipeline (Click any stage to drill down)</div>
+                        <div class="o_lc_pipeline_grid">
+                            <t t-foreach="this.state.data.pipeline" t-as="stage" t-key="stage.key">
+                                <button type="button"
+                                        class="o_lc_stage_tile btn text-start border rounded-3 p-3"
+                                        t-on-click="() => this.openList(stage.model, stage.label, stage.domain)">
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <span class="o_lc_stage_icon rounded-circle d-inline-flex align-items-center justify-content-center" t-att-data-tone="stage.tone">
+                                            <i t-attf-class="fa {{ stage.icon }}"/>
+                                        </span>
+                                        <span class="fs-3 fw-bold" t-out="stage.count"/>
+                                    </div>
+                                    <div class="fw-semibold text-truncate" t-out="stage.label"/>
+                                    <div class="small text-muted text-truncate" t-out="stage.sublabel"/>
+                                </button>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Primary KPI Cards -->
+                <div class="row g-3 mb-4">
+                    <!-- Active LCs -->
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="o_lc_kpi_card card border-0 shadow-sm h-100 cursor-pointer"
+                             t-on-click="() => this.openList('lc.application', 'Active LCs', [['state', 'in', ['opened', 'partial_shipped', 'fully_shipped']]])">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="text-muted small fw-semibold text-uppercase">Active LCs</span>
+                                    <span t-if="this.state.data.kpis.expiring_lc_count > 0" class="badge text-bg-danger">
+                                        <t t-out="this.state.data.kpis.expiring_lc_count"/> Expiring ≤30d
+                                    </span>
+                                    <span t-else="" class="badge text-bg-light text-muted border">On Track</span>
+                                </div>
+                                <div class="d-flex align-items-baseline gap-2 mb-1">
+                                    <span class="fs-2 fw-bold" t-out="this.state.data.kpis.active_lc_count"/>
+                                    <span class="text-muted small">Open (<t t-out="this.state.data.kpis.draft_lc_count"/> Draft/Sub)</span>
+                                </div>
+                                <div class="fw-semibold text-primary mb-2" t-out="this.formatMoney(this.state.data.kpis.total_lc_bdt)"/>
+                                <div class="small text-muted d-flex justify-content-between border-top pt-2">
+                                    <span>Avg Shipped: <strong t-out="this.state.data.kpis.avg_utilization"/>%</span>
+                                    <span>Margin: <strong t-out="this.formatMoney(this.state.data.kpis.margin_locked)"/></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Shipments in Pipeline -->
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="o_lc_kpi_card card border-0 shadow-sm h-100 cursor-pointer"
+                             t-on-click="() => this.openList('lc.shipment', 'Active Shipments', [['state', 'in', ['booked', 'in_transit', 'arrived', 'cleared']]])">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="text-muted small fw-semibold text-uppercase">Active Shipments</span>
+                                    <span class="badge text-bg-info">Logistics</span>
+                                </div>
+                                <div class="d-flex align-items-baseline gap-2 mb-1">
+                                    <span class="fs-2 fw-bold" t-out="this.state.data.kpis.active_shipment_count"/>
+                                    <span class="text-muted small">In Pipeline</span>
+                                </div>
+                                <div class="fw-semibold text-info mb-2" t-out="this.formatMoney(this.state.data.kpis.active_shipments_bdt)"/>
+                                <div class="small text-muted d-flex justify-content-between border-top pt-2">
+                                    <span>In Transit: <strong t-out="this.state.data.kpis.in_transit_count"/></span>
+                                    <span>At Port: <strong t-out="this.state.data.kpis.arrived_count"/></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customs & B/E -->
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="o_lc_kpi_card card border-0 shadow-sm h-100 cursor-pointer"
+                             t-on-click="() => this.openList('lc.customs.clearance', 'Pending Customs Clearances', [['state', 'in', ['draft', 'be_submitted', 'assessed', 'duty_paid']]])">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="text-muted small fw-semibold text-uppercase">Customs &amp; B/E</span>
+                                    <span class="badge text-bg-warning">Port Clearance</span>
+                                </div>
+                                <div class="d-flex align-items-baseline gap-2 mb-1">
+                                    <span class="fs-2 fw-bold" t-out="this.state.data.kpis.pending_clearance_count"/>
+                                    <span class="text-muted small">In Assessment / Duty</span>
+                                </div>
+                                <div class="fw-semibold text-danger mb-2" t-out="this.formatMoney(this.state.data.kpis.pending_duty_bdt)"/>
+                                <div class="small text-muted border-top pt-2">
+                                    Pending assessed duty &amp; taxes (BDT)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PI & Trade Documents -->
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="o_lc_kpi_card card border-0 shadow-sm h-100 cursor-pointer"
+                             t-on-click="() => this.openList('lc.proforma.invoice', 'Pending PIs', [['state', 'in', ['confirmed', 'po_created']]])">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="text-muted small fw-semibold text-uppercase">PIs &amp; Trade Docs</span>
+                                    <span class="badge text-bg-secondary">Pre-LC / CI</span>
+                                </div>
+                                <div class="d-flex align-items-baseline gap-2 mb-1">
+                                    <span class="fs-2 fw-bold" t-out="this.state.data.kpis.pending_pi_count"/>
+                                    <span class="text-muted small">PIs awaiting LC</span>
+                                </div>
+                                <div class="fw-semibold text-dark mb-2" t-out="this.formatMoney(this.state.data.kpis.pending_pi_bdt)"/>
+                                <div class="small text-muted d-flex justify-content-between border-top pt-2">
+                                    <span>Docs Pending: <strong t-out="this.state.data.kpis.pending_doc_count"/></span>
+                                    <span>CI Verified: <strong t-out="this.state.data.kpis.ci_verified_count"/></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Tables: Active LCs & Live Shipments -->
+                <div class="row g-3 mb-4">
+                    <!-- Active LCs Table -->
+                    <div class="col-12 col-xl-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h5 class="mb-0 fw-bold">Active LCs &amp; Expiry Watch</h5>
+                                    <div class="small text-muted">Ordered by nearest expiry date</div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-link text-decoration-none"
+                                        t-on-click="() => this.openList('lc.application', 'Letters of Credit')">
+                                    View All →
+                                </button>
+                            </div>
+                            <div class="card-body p-0">
+                                <div t-if="this.state.data.active_lcs.length" class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0 o_lc_dash_table">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>LC / Bank No</th>
+                                                <th>Supplier</th>
+                                                <th>Amount</th>
+                                                <th>Shipped</th>
+                                                <th>Expiry</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.data.active_lcs" t-as="lc" t-key="lc.id">
+                                                <tr class="cursor-pointer" t-on-click="() => this.openRecord('lc.application', lc.id)">
+                                                    <td>
+                                                        <div class="fw-semibold" t-out="lc.lc_number"/>
+                                                        <div class="small text-muted" t-out="lc.name"/>
+                                                    </td>
+                                                    <td>
+                                                        <div class="text-truncate" style="max-width: 140px;" t-out="lc.partner_name"/>
+                                                        <div class="small text-muted text-truncate" style="max-width: 140px;" t-out="lc.bank_name"/>
+                                                    </td>
+                                                    <td class="fw-semibold text-nowrap" t-out="this.formatMoney(lc.lc_amount, lc.currency_symbol)"/>
+                                                    <td style="min-width: 90px;">
+                                                        <div class="small fw-semibold mb-1"><t t-out="lc.utilization_rate"/>%</div>
+                                                        <div class="progress" style="height: 5px;">
+                                                            <div class="progress-bar bg-primary" t-attf-style="width: {{ Math.min(lc.utilization_rate, 100) }}%"/>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge" t-att-class="this.getExpiryBadgeClass(lc.expiry_tone)" t-out="lc.expiry_date"/>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge" t-att-class="this.getStateBadgeClass(lc.state)" t-out="lc.state_label"/>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div t-else="" class="p-4 text-center text-muted">
+                                    No open LCs yet. Click <strong>+ New LC</strong> above to start.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Shipments Table -->
+                    <div class="col-12 col-xl-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h5 class="mb-0 fw-bold">Shipments &amp; Customs Status</h5>
+                                    <div class="small text-muted">Logistics, Bill of Entry &amp; Landed Cost (BDT)</div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-link text-decoration-none"
+                                        t-on-click="() => this.openList('lc.shipment', 'Import Shipments')">
+                                    View All →
+                                </button>
+                            </div>
+                            <div class="card-body p-0">
+                                <div t-if="this.state.data.live_shipments.length" class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0 o_lc_dash_table">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Shipment / BL</th>
+                                                <th>LC / Supplier</th>
+                                                <th>ETA</th>
+                                                <th>Customs B/E</th>
+                                                <th>Landed Cost</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.data.live_shipments" t-as="shp" t-key="shp.id">
+                                                <tr class="cursor-pointer" t-on-click="() => this.openRecord('lc.shipment', shp.id)">
+                                                    <td>
+                                                        <div class="fw-semibold" t-out="shp.name"/>
+                                                        <div class="small text-muted" t-out="shp.bl_awb_number"/>
+                                                    </td>
+                                                    <td>
+                                                        <div class="small fw-semibold" t-out="shp.lc_name"/>
+                                                        <div class="small text-muted text-truncate" style="max-width: 130px;" t-out="shp.partner_name"/>
+                                                    </td>
+                                                    <td class="text-nowrap small" t-out="shp.eta"/>
+                                                    <td class="small" t-out="shp.be_status"/>
+                                                    <td class="fw-semibold text-nowrap" t-out="this.formatMoney(shp.total_landed_cost_bdt)"/>
+                                                    <td>
+                                                        <span class="badge" t-att-class="this.getStateBadgeClass(shp.state)" t-out="shp.state_label"/>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div t-else="" class="p-4 text-center text-muted">
+                                    No shipments recorded yet.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Document Readiness & Cost Breakdown -->
+                <div class="row g-3">
+                    <!-- Trade Document & CI Readiness -->
+                    <div class="col-12 col-lg-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h5 class="mb-0 fw-bold">Trade Document Readiness (CI, BL, PL, B/E)</h5>
+                                    <div class="small text-muted">
+                                        Total: <strong t-out="this.state.data.documents.total"/> ·
+                                        Verified: <strong class="text-success" t-out="this.state.data.documents.verified"/> ·
+                                        Pending/Issue: <strong class="text-danger" t-out="this.state.data.documents.pending + this.state.data.documents.rejected"/>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-link text-decoration-none"
+                                        t-on-click="() => this.openList('lc.document', 'Trade Documents')">
+                                    Manage →
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-2">
+                                    <t t-foreach="this.state.data.documents.by_type" t-as="doc" t-key="doc.code">
+                                        <div class="col-12 col-sm-6">
+                                            <div class="border rounded-3 p-2 px-3 d-flex align-items-center justify-content-between cursor-pointer o_lc_doc_pill"
+                                                 t-on-click="() => this.openList('lc.document', doc.label, [['document_type', '=', doc.code]])">
+                                                <div>
+                                                    <div class="fw-semibold small" t-out="doc.label"/>
+                                                    <div class="small text-muted">
+                                                        <span class="text-success" t-out="doc.verified"/> verified / <span t-out="doc.total"/> total
+                                                    </div>
+                                                </div>
+                                                <span t-if="doc.pending > 0" class="badge text-bg-warning" t-out="doc.pending + ' pending'"/>
+                                                <span t-elif="doc.total > 0" class="badge text-bg-success">OK</span>
+                                                <span t-else="" class="badge text-bg-light text-muted border">—</span>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Import Cost Breakdown -->
+                    <div class="col-12 col-lg-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h5 class="mb-0 fw-bold">Import Cost &amp; Duty Breakdown (BDT)</h5>
+                                    <div class="small text-muted">Where your total landed import cost goes</div>
+                                </div>
+                                <span class="fs-5 fw-bold text-primary" t-out="this.formatMoney(this.state.data.cost_breakdown.total)"/>
+                            </div>
+                            <div class="card-body">
+                                <t t-foreach="this.state.data.cost_breakdown.items" t-as="item" t-key="item.label">
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between small mb-1">
+                                            <span class="fw-semibold" t-out="item.label"/>
+                                            <span>
+                                                <strong t-out="this.formatMoney(item.amount)"/>
+                                                <span class="text-muted ms-1">(<t t-out="item.percent"/>%)</span>
+                                            </span>
+                                        </div>
+                                        <div class="progress" style="height: 8px;">
+                                            <div t-attf-class="progress-bar bg-{{ item.color }}"
+                                                 t-attf-style="width: {{ item.percent }}%"/>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

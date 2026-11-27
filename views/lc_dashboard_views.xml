@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_lc_dashboard" model="ir.actions.client">
+        <field name="name">Import &amp; LC Overview</field>
+        <field name="tag">lc_flow.dashboard</field>
+    </record>
+</odoo>

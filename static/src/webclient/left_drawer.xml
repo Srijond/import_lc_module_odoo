@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="lc_flow.WebClient" t-inherit="web.WebClient" t-inherit-mode="extension">
+        <xpath expr="//ActionContainer" position="replace">
+            <t t-if="this.lcShowLeftDrawer">
+                <div class="o_lc_webclient_body d-flex flex-nowrap flex-grow-1 overflow-hidden">
+                    <LcLeftDrawer/>
+                    <ActionContainer/>
+                </div>
+            </t>
+            <t t-else="">
+                <ActionContainer/>
+            </t>
+        </xpath>
+    </t>
+
+    <t t-name="lc_flow.LeftDrawer">
+        <aside t-if="this.isVisible"
+               class="o_lc_left_drawer d-flex flex-column flex-shrink-0 border-end d-print-none"
+               t-att-class="{ 'o_lc_drawer_collapsed': this.state.collapsed }">
+            <div class="o_lc_drawer_header d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                <span t-if="!this.state.collapsed" class="o_lc_drawer_title fw-semibold text-truncate">
+                    <t t-out="this.currentApp?.name || 'Menu'"/>
+                </span>
+                <button type="button"
+                        class="btn btn-sm btn-light o_lc_drawer_toggle ms-auto"
+                        t-on-click="() => this.toggleCollapse()"
+                        t-att-title="this.state.collapsed ? 'Expand Menu' : 'Collapse Menu'">
+                    <i t-attf-class="fa {{ this.state.collapsed ? 'fa-chevron-right' : 'fa-chevron-left' }}"/>
+                </button>
+            </div>
+
+            <nav t-if="!this.state.collapsed" class="o_lc_drawer_nav flex-grow-1 overflow-y-auto py-2 px-2">
+                <ul class="list-unstyled mb-0">
+                    <t t-foreach="this.sections" t-as="section" t-key="section.id">
+                        <li t-if="section.childrenTree and section.childrenTree.length" class="o_lc_drawer_group mb-2">
+                            <button type="button"
+                                    class="o_lc_drawer_group_btn btn btn-sm w-100 d-flex align-items-center justify-content-between text-start px-2 py-1"
+                                    t-on-click="() => this.toggleGroup(section.id)">
+                                <span class="text-uppercase small fw-bold text-muted text-truncate" t-out="section.name"/>
+                                <i t-attf-class="fa small text-muted {{ this.isGroupOpen(section.id) ? 'fa-angle-down' : 'fa-angle-right' }}"/>
+                            </button>
+                            <ul t-if="this.isGroupOpen(section.id)" class="list-unstyled ps-2 mt-1">
+                                <t t-foreach="section.childrenTree" t-as="item" t-key="item.id">
+                                    <t t-call="lc_flow.LeftDrawerItem" item="item"/>
+                                </t>
+                            </ul>
+                        </li>
+                        <li t-else="" class="mb-1">
+                            <button type="button"
+                                    class="o_lc_drawer_item btn btn-sm w-100 text-start px-2 py-1 rounded"
+                                    t-att-class="{ 'active': this.isMenuActive(section) }"
+                                    t-att-data-menu-xmlid="section.xmlid"
+                                    t-on-click="() => this.onSelectMenu(section)">
+                                <span class="text-truncate d-block" t-out="section.name"/>
+                            </button>
+                        </li>
+                    </t>
+                </ul>
+            </nav>
+        </aside>
+    </t>
+
+    <t t-name="lc_flow.LeftDrawerItem">
+        <li t-if="item.childrenTree and item.childrenTree.length" class="mb-1">
+            <div class="small fw-semibold text-muted px-2 py-1" t-out="item.name"/>
+            <ul class="list-unstyled ps-2">
+                <t t-foreach="item.childrenTree" t-as="subItem" t-key="subItem.id">
+                    <t t-call="lc_flow.LeftDrawerItem" item="subItem"/>
+                </t>
+            </ul>
+        </li>
+        <li t-else="" class="mb-1">
+            <button type="button"
+                    class="o_lc_drawer_item btn btn-sm w-100 text-start px-2 py-1 rounded"
+                    t-att-class="{ 'active': this.isMenuActive(item) }"
+                    t-att-data-menu-xmlid="item.xmlid"
+                    t-on-click="() => this.onSelectMenu(item)">
+                <span class="text-truncate d-block" t-out="item.name"/>
+            </button>
+        </li>
+    </t>
+
+</templates>

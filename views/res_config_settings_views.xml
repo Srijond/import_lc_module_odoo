@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_lc_flow" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.lc.flow</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="50"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Import &amp; LC" string="Import &amp; LC" name="lc_flow" groups="lc_flow.group_lc_manager">
+                    <block title="Workspace UI &amp; Layout" name="lc_flow_ui_settings">
+                        <setting id="lc_menu_layout_setting"
+                                 string="Navigation Menu Layout"
+                                 help="Switch between a collapsible Left Sidebar Drawer and the standard Top Navigation Bar.">
+                            <field name="lc_menu_layout" widget="radio"/>
+                        </setting>
+                        <setting id="lc_chatter_default_hidden_setting"
+                                 string="Collapsible Chatter Drawer"
+                                 help="Hide the Chatter panel by default so forms open full-width, with a slide-out arrow on the right edge.">
+                            <field name="lc_chatter_default_hidden"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_lc_flow_ui_settings" model="ir.actions.act_window">
+        <field name="name">UI &amp; Layout Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'lc_flow', 'bin_size': False}</field>
+    </record>
+</odoo>

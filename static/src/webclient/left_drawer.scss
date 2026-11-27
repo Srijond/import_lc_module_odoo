@@ -1,0 +1,89 @@
+// Hide horizontal section menus in top navbar when Left Drawer mode is active
+body.o_lc_left_drawer_mode {
+    .o_main_navbar .o_menu_sections {
+        display: none !important;
+    }
+}
+
+.o_lc_webclient_body {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+
+    > .o_action_manager {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        overflow: hidden;
+
+        > .o_action {
+            height: 100%;
+            display: flex;
+            flex-flow: column nowrap;
+            overflow: hidden;
+
+            > .o_control_panel {
+                flex: 0 0 auto;
+            }
+
+            .o_content {
+                overflow: auto;
+                height: 100%;
+            }
+        }
+    }
+}
+
+.o_lc_left_drawer {
+    width: 240px;
+    background-color: $o-view-background-color;
+    transition: width 0.2s ease;
+    z-index: 10;
+
+    &.o_lc_drawer_collapsed {
+        width: 46px;
+
+        .o_lc_drawer_header {
+            padding-left: 0.4rem !important;
+            padding-right: 0.4rem !important;
+            justify-content: center !important;
+        }
+    }
+
+    .o_lc_drawer_header {
+        min-height: 44px;
+        background-color: rgba($o-brand-primary, 0.04);
+    }
+
+    .o_lc_drawer_title {
+        font-size: 0.92rem;
+        color: $o-main-text-color;
+    }
+
+    .o_lc_drawer_group_btn {
+        border: none;
+        background: transparent;
+        &:hover {
+            background-color: rgba($o-brand-primary, 0.06);
+        }
+    }
+
+    .o_lc_drawer_item {
+        border: none;
+        background: transparent;
+        color: $o-main-text-color;
+        font-size: 0.875rem;
+        transition: background-color 0.15s ease, color 0.15s ease;
+
+        &:hover {
+            background-color: rgba($o-brand-primary, 0.08);
+            color: $o-brand-primary;
+        }
+
+        &.active {
+            background-color: rgba($o-brand-primary, 0.14);
+            color: $o-brand-primary;
+            font-weight: 600;
+        }
+    }
+}
