@@ -193,6 +193,7 @@ class LcProformaInvoice(models.Model):
             raise UserError(_('Please configure at least one LC Type before applying for an LC.'))
         return {
             'partner_id': self.partner_id.id,
+            'issuing_bank_id': self.partner_id.default_issuing_bank_id.id,
             'lc_type_id': default_lc_type.id,
             'currency_id': self.currency_id.id,
             'company_id': self.company_id.id,

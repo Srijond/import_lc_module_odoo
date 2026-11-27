@@ -182,6 +182,21 @@ class LcApplication(models.Model):
         tracking=True,
     )
 
+    @api.onchange('partner_id')
+    def _onchange_partner_default_issuing_bank(self):
+        for rec in self:
+            if rec.partner_id and rec.partner_id.default_issuing_bank_id:
+                rec.issuing_bank_id = rec.partner_id.default_issuing_bank_id
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('partner_id') and not vals.get('issuing_bank_id'):
+                partner = self.env['res.partner'].browse(vals['partner_id'])
+                if partner.default_issuing_bank_id:
+                    vals['issuing_bank_id'] = partner.default_issuing_bank_id.id
+        return super().create(vals_list)
+
     @api.depends('lc_type_id')
     def _compute_usance_days(self):
         for rec in self:

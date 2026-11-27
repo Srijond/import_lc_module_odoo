@@ -24,6 +24,13 @@ class ResPartner(models.Model):
         tracking=True,
         help='Automatically assigned from the menu/context used to create this party.',
     )
+    default_issuing_bank_id = fields.Many2one(
+        'res.partner',
+        string='Default Issuing Bank',
+        domain="['|', ('party_type', '=', 'bank'), ('party_type', '=', False)]",
+        tracking=True,
+        help='Default commercial bank auto-selected when creating an LC for this vendor.',
+    )
 
     @api.model_create_multi
     def create(self, vals_list):

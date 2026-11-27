@@ -64,7 +64,10 @@
                             <field name="lc_type_id" readonly="state not in ('draft', 'submitted')"/>
                             <field name="payment_timing" invisible="1"/>
                             <field name="usance_days" invisible="payment_timing == 'sight'"/>
-                            <field name="partner_id" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="partner_id"
+                                   readonly="state not in ('draft', 'submitted')"
+                                   domain="['|', ('party_type', '=', 'vendor'), ('party_type', '=', False)]"
+                                   context="{'default_party_type': 'vendor', 'default_is_company': True}"/>
                             <field name="issuing_bank_id" domain="['|', ('party_type', '=', 'bank'), ('party_type', '=', False)]" context="{'default_party_type': 'bank', 'default_is_company': True}"/>
                             <field name="bank_branch"/>
                             <field name="advising_bank_id" domain="['|', ('party_type', '=', 'bank'), ('party_type', '=', False)]" context="{'default_party_type': 'bank', 'default_is_company': True}"/>

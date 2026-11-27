@@ -18,6 +18,9 @@
         <field name="arch" type="xml">
             <field name="category_id" position="after">
                 <field name="party_type" readonly="party_type != False"/>
+                <field name="default_issuing_bank_id"
+                       invisible="party_type not in ('vendor', False)"
+                       context="{'default_party_type': 'bank', 'default_is_company': True}"/>
             </field>
         </field>
     </record>
