@@ -11,6 +11,7 @@
                 <field name="shipment_id"/>
                 <field name="lc_id"/>
                 <field name="cnf_agent_id"/>
+                <field name="transport_mode" optional="show"/>
                 <field name="assessable_value_bdt" sum="Total Assessment"/>
                 <field name="total_duty_amount" sum="Total Duty"/>
                 <field name="state" widget="badge"
@@ -47,6 +48,7 @@
                             <field name="lc_id"/>
                             <field name="cnf_agent_id" readonly="state in ('released', 'delivered')" domain="['|', ('party_type', '=', 'cnf_agent'), ('party_type', '=', False)]" context="{'default_party_type': 'cnf_agent', 'default_is_company': True}"/>
                             <field name="customs_house_id"/>
+                            <field name="transport_mode" readonly="state in ('released', 'delivered')"/>
                             <field name="be_number" readonly="state in ('released', 'delivered')"/>
                             <field name="be_date" readonly="state in ('released', 'delivered')"/>
                         </group>
@@ -111,8 +113,13 @@
                 <filter name="assessed" string="Assessed" domain="[('state', '=', 'assessed')]"/>
                 <filter name="duty_paid" string="Duty Paid" domain="[('state', '=', 'duty_paid')]"/>
                 <filter name="released" string="Released" domain="[('state', '=', 'released')]"/>
+                <separator/>
+                <filter name="mode_sea" string="By Sea" domain="[('transport_mode', '=', 'sea')]"/>
+                <filter name="mode_air" string="By Air" domain="[('transport_mode', '=', 'air')]"/>
+                <filter name="mode_land" string="By Road" domain="[('transport_mode', '=', 'land')]"/>
                 <group>
                     <filter name="group_cnf" string="C&amp;F Agent" context="{'group_by': 'cnf_agent_id'}"/>
+                    <filter name="group_mode" string="Transport Mode" context="{'group_by': 'transport_mode'}"/>
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                 </group>
             </search>

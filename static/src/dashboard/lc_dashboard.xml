@@ -120,8 +120,10 @@
                                     <span class="text-muted small">In Assessment / Duty</span>
                                 </div>
                                 <div class="fw-semibold text-danger mb-2" t-out="this.formatMoney(this.state.data.kpis.pending_duty_bdt)"/>
-                                <div class="small text-muted border-top pt-2">
-                                    Pending assessed duty &amp; taxes (BDT)
+                                <div class="small text-muted d-flex justify-content-between border-top pt-2">
+                                    <span><i class="fa fa-ship me-1"/>Sea: <strong t-out="this.state.data.kpis.customs_sea_count"/></span>
+                                    <span><i class="fa fa-plane me-1"/>Air: <strong t-out="this.state.data.kpis.customs_air_count"/></span>
+                                    <span><i class="fa fa-truck me-1"/>Road: <strong t-out="this.state.data.kpis.customs_road_count"/></span>
                                 </div>
                             </div>
                         </div>

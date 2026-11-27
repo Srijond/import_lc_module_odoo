@@ -80,6 +80,9 @@ class LcDashboard(models.AbstractModel):
             ('state', 'in', ('draft', 'be_submitted', 'assessed', 'duty_paid')),
         ])
         total_duty_bdt = sum(pending_clearances.mapped('total_duty_amount'))
+        customs_sea_count = len(pending_clearances.filtered(lambda c: c.transport_mode == 'sea'))
+        customs_air_count = len(pending_clearances.filtered(lambda c: c.transport_mode == 'air'))
+        customs_road_count = len(pending_clearances.filtered(lambda c: c.transport_mode == 'land'))
 
         pending_docs = Doc.search_count([
             ('company_id', 'in', company_ids),
@@ -106,6 +109,9 @@ class LcDashboard(models.AbstractModel):
             'active_shipments_bdt': total_shipments_bdt,
             'pending_clearance_count': len(pending_clearances),
             'pending_duty_bdt': total_duty_bdt,
+            'customs_sea_count': customs_sea_count,
+            'customs_air_count': customs_air_count,
+            'customs_road_count': customs_road_count,
             'pending_doc_count': pending_docs,
             'ci_verified_count': ci_verified,
         }

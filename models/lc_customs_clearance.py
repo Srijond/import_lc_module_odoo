@@ -52,6 +52,19 @@ class LcCustomsClearance(models.Model):
         related='shipment_id.pod_id',
         readonly=True,
     )
+    transport_mode = fields.Selection(
+        [
+            ('sea', 'By Sea'),
+            ('air', 'By Air'),
+            ('land', 'By Road'),
+        ],
+        string='Transport Mode',
+        compute='_compute_transport_mode',
+        store=True,
+        readonly=False,
+        tracking=True,
+        help='Mode of arrival for this shipment (By Sea, By Air, or By Road).',
+    )
 
     # Manifest and Bill of Entry Info
     igm_number = fields.Char(string='IGM Number', tracking=True)
@@ -124,6 +137,14 @@ class LcCustomsClearance(models.Model):
         copy=False,
         tracking=True,
     )
+
+    @api.depends('shipment_id.transport_mode')
+    def _compute_transport_mode(self):
+        for rec in self:
+            if rec.shipment_id and rec.shipment_id.transport_mode:
+                rec.transport_mode = rec.shipment_id.transport_mode
+            elif not rec.transport_mode:
+                rec.transport_mode = 'sea'
 
     @api.depends('duty_line_ids.amount')
     def _compute_total_duty(self):
