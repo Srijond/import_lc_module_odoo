@@ -62,7 +62,7 @@
                     <!-- Active LCs -->
                     <div class="col-12 col-sm-6 col-xl-3">
                         <div class="o_lc_kpi_card card border-0 shadow-sm h-100 cursor-pointer"
-                             t-on-click="() => this.openList('lc.application', 'Active LCs', [['state', 'in', ['opened', 'partial_shipped', 'fully_shipped']]])">
+                             t-on-click="() => this.openList('lc.application', 'Letters of Credit', this.state.data.kpis.active_lc_count ? [['state', 'in', ['opened', 'partial_shipped', 'fully_shipped']]] : [['state', '!=', 'cancelled']])">
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <span class="text-muted small fw-semibold text-uppercase">Active LCs</span>
@@ -87,7 +87,7 @@
                     <!-- Shipments in Pipeline -->
                     <div class="col-12 col-sm-6 col-xl-3">
                         <div class="o_lc_kpi_card card border-0 shadow-sm h-100 cursor-pointer"
-                             t-on-click="() => this.openList('lc.shipment', 'Active Shipments', [['state', 'in', ['booked', 'in_transit', 'arrived', 'cleared']]])">
+                             t-on-click="() => this.openList('lc.shipment', 'Import Shipments', this.state.data.kpis.active_shipment_count ? [['state', 'in', ['booked', 'in_transit', 'arrived', 'cleared']]] : [['state', '!=', 'cancelled']])">
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <span class="text-muted small fw-semibold text-uppercase">Active Shipments</span>
@@ -109,7 +109,7 @@
                     <!-- Customs & B/E -->
                     <div class="col-12 col-sm-6 col-xl-3">
                         <div class="o_lc_kpi_card card border-0 shadow-sm h-100 cursor-pointer"
-                             t-on-click="() => this.openList('lc.customs.clearance', 'Pending Customs Clearances', [['state', 'in', ['draft', 'be_submitted', 'assessed', 'duty_paid']]])">
+                             t-on-click="() => this.openList('lc.customs.clearance', 'Customs Clearances', this.state.data.kpis.pending_clearance_count ? [['state', 'in', ['draft', 'be_submitted', 'assessed', 'duty_paid']]] : [['state', '!=', 'cancelled']])">
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <span class="text-muted small fw-semibold text-uppercase">Customs &amp; B/E</span>
@@ -132,7 +132,7 @@
                     <!-- PI & Trade Documents -->
                     <div class="col-12 col-sm-6 col-xl-3">
                         <div class="o_lc_kpi_card card border-0 shadow-sm h-100 cursor-pointer"
-                             t-on-click="() => this.openList('lc.proforma.invoice', 'Pending PIs', [['state', 'in', ['confirmed', 'po_created']]])">
+                             t-on-click="() => this.openList('lc.proforma.invoice', 'Proforma Invoices', this.state.data.kpis.pending_pi_count ? [['state', 'in', ['confirmed', 'po_created']]] : [['state', '!=', 'cancelled']])">
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <span class="text-muted small fw-semibold text-uppercase">PIs &amp; Trade Docs</span>

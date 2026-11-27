@@ -47,7 +47,11 @@ Manage the complete commercial import lifecycle in Odoo:
         'views/lc_menus.xml',
     ],
     'assets': {
+        'web._assets_primary_variables': [
+            ('prepend', 'lc_flow/static/src/theme/primary_variables.scss'),
+        ],
         'web.assets_backend': [
+            'lc_flow/static/src/theme/backend_theme.scss',
             'lc_flow/static/src/services/lc_ui_service.js',
             'lc_flow/static/src/webclient/left_drawer.js',
             'lc_flow/static/src/webclient/left_drawer.xml',
