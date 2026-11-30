@@ -125,7 +125,7 @@ class LcSettlementWizard(models.TransientModel):
             (0, 0, {
                 'name': _('LC Settlement: %s') % (lc.lc_number or lc.name),
                 'account_id': self.payable_account_id.id,
-                'partner_id': lc.supplier_id.id,
+                'partner_id': lc.partner_id.id,
                 'debit': booked_bdt,
                 'credit': 0.0,
             })
@@ -161,7 +161,7 @@ class LcSettlementWizard(models.TransientModel):
             }))
 
         if ltr_amount > 0:
-            bank_partner = lc.issuing_bank_id.partner_id if hasattr(lc.issuing_bank_id, 'partner_id') else False
+            bank_partner = lc.issuing_bank_id
             line_vals.append((0, 0, {
                 'name': _('LTR / UPAS Loan (%s)') % (self.reference or lc.lc_number or lc.name),
                 'account_id': company.lc_ltr_loan_account_id.id,

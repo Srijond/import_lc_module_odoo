@@ -665,8 +665,9 @@ class LcApplication(models.Model):
         bank_journal = self.bank_journal_id or self.env['account.journal'].search(
             [('company_id', '=', company.id), ('type', '=', 'bank')], limit=1
         )
-        payable_acc = self.supplier_id.property_account_payable_id
+        payable_acc = self.partner_id.property_account_payable_id
         remaining_margin = max((self.actual_margin_paid or 0.0) - (self.margin_refund_amount or 0.0), 0.0)
+        implied_rate = (self.lc_amount_company / self.lc_amount) if self.lc_amount else 1.0
         return {
             'type': 'ir.actions.act_window',
             'name': _('Settle LC / Record LTR & FX'),
@@ -676,8 +677,8 @@ class LcApplication(models.Model):
             'context': {
                 'default_lc_id': self.id,
                 'default_lc_fcy_amount': self.lc_amount,
-                'default_booked_rate': self.exchange_rate or 1.0,
-                'default_settlement_rate': self.exchange_rate or 1.0,
+                'default_booked_rate': implied_rate,
+                'default_settlement_rate': implied_rate,
                 'default_margin_used': remaining_margin,
                 'default_bank_journal_id': bank_journal.id if bank_journal else False,
                 'default_payable_account_id': payable_acc.id if payable_acc else False,
