@@ -192,6 +192,7 @@ class LcSettlementWizard(models.TransientModel):
         move.action_post()
 
         lc.write({
+            'settled_fcy_amount': (lc.settled_fcy_amount or 0.0) + (self.lc_fcy_amount or 0.0),
             'margin_refund_amount': (lc.margin_refund_amount or 0.0) + margin_used,
             'ltr_loan_amount': (lc.ltr_loan_amount or 0.0) + ltr_amount,
             'recorded_fx_diff': (lc.recorded_fx_diff or 0.0) + fx_diff,

@@ -154,6 +154,16 @@ class LcApplication(models.Model):
         tracking=True,
         copy=False,
     )
+    settled_fcy_amount = fields.Monetary(
+        string='Settled LC Amount (FCY)',
+        currency_field='currency_id',
+        tracking=True,
+        copy=False,
+    )
+    is_fully_settled = fields.Boolean(
+        string='LC Fully Settled',
+        compute='_compute_is_fully_settled',
+    )
     recorded_fx_diff = fields.Monetary(
         string='FX Loss / (Gain) (BDT)',
         currency_field='company_currency_id',
@@ -558,6 +568,15 @@ class LcApplication(models.Model):
         for rec in self:
             rec.accounting_move_count = len(rec.accounting_move_ids)
 
+    @api.depends('settled_fcy_amount', 'lc_amount', 'currency_id')
+    def _compute_is_fully_settled(self):
+        for rec in self:
+            rounding = rec.currency_id.rounding or 0.01
+            rec.is_fully_settled = bool(
+                rec.lc_amount
+                and float_compare(rec.settled_fcy_amount or 0.0, rec.lc_amount, precision_rounding=rounding) >= 0
+            )
+
     @api.depends(
         'lc_amount_company',
         'bank_charges_amount',
@@ -667,6 +686,9 @@ class LcApplication(models.Model):
         )
         payable_acc = self.partner_id.property_account_payable_id
         remaining_margin = max((self.actual_margin_paid or 0.0) - (self.margin_refund_amount or 0.0), 0.0)
+        remaining_fcy = max((self.lc_amount or 0.0) - (self.settled_fcy_amount or 0.0), 0.0)
+        if remaining_fcy <= 0:
+            raise UserError(_('This LC (%s) has already been fully settled.') % (self.lc_number or self.name))
         implied_rate = (self.lc_amount_company / self.lc_amount) if self.lc_amount else 1.0
         return {
             'type': 'ir.actions.act_window',
@@ -676,7 +698,7 @@ class LcApplication(models.Model):
             'target': 'new',
             'context': {
                 'default_lc_id': self.id,
-                'default_lc_fcy_amount': self.lc_amount,
+                'default_lc_fcy_amount': remaining_fcy,
                 'default_booked_rate': implied_rate,
                 'default_settlement_rate': implied_rate,
                 'default_margin_used': remaining_margin,

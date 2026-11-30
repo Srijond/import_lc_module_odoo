@@ -37,8 +37,9 @@
                     <button name="action_open" string="Mark LC Opened" type="object" class="btn-primary" groups="lc_flow.group_lc_manager" invisible="state not in ('draft', 'submitted')"/>
                     <button name="action_create_shipment" string="Create Shipment" type="object" class="btn-primary" invisible="state not in ('opened', 'partial_shipped', 'fully_shipped')"/>
                     <button name="action_create_amendment" string="New Amendment" type="object" class="btn-secondary" invisible="state not in ('opened', 'partial_shipped')"/>
+                    <field name="is_fully_settled" invisible="1"/>
                     <button name="action_post_margin_charges" string="Post Margin &amp; Charges" type="object" class="btn-secondary" groups="lc_flow.group_lc_manager" invisible="state in ('draft', 'cancelled') or margin_move_id"/>
-                    <button name="action_open_settlement_wizard" string="Settle LC / LTR &amp; FX" type="object" class="btn-secondary" groups="lc_flow.group_lc_manager" invisible="state not in ('opened', 'partial_shipped', 'fully_shipped', 'closed')"/>
+                    <button name="action_open_settlement_wizard" string="Settle LC / LTR &amp; FX" type="object" class="btn-secondary" groups="lc_flow.group_lc_manager" invisible="state not in ('opened', 'partial_shipped', 'fully_shipped', 'closed') or is_fully_settled"/>
                     <button name="%(lc_flow.action_report_lc_summary)d" string="Print Financial Summary" type="action" class="btn-secondary"/>
                     <button name="action_close" string="Close LC" type="object" groups="lc_flow.group_lc_manager" invisible="state not in ('opened', 'partial_shipped', 'fully_shipped')"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'submitted', 'opened')"/>
