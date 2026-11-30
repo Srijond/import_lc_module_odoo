@@ -204,6 +204,12 @@
         sequence="50"
         groups="account.group_account_invoice"/>
 
+    <menuitem id="menu_lc_accounts_balance"
+        name="Accounts (Balances)"
+        parent="menu_lc_accounting"
+        action="action_lc_account_balance_list"
+        sequence="5"/>
+
     <menuitem id="menu_lc_vendor_bills"
         name="Vendor Bills"
         parent="menu_lc_accounting"

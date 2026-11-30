@@ -16,6 +16,9 @@
                 <field name="lc_amount" sum="Total LC Amount"/>
                 <field name="shipped_amount" optional="show"/>
                 <field name="remaining_amount" optional="show"/>
+                <field name="shipping_mode_badge" optional="show"/>
+                <field name="last_stage_label" optional="show"/>
+                <field name="mandatory_progress_pct" widget="progressbar" optional="show"/>
                 <field name="state" widget="badge"
                     decoration-info="state in ('submitted', 'opened', 'partial_shipped')"
                     decoration-success="state in ('fully_shipped', 'closed')"
@@ -34,6 +37,9 @@
                     <button name="action_open" string="Mark LC Opened" type="object" class="btn-primary" groups="lc_flow.group_lc_manager" invisible="state not in ('draft', 'submitted')"/>
                     <button name="action_create_shipment" string="Create Shipment" type="object" class="btn-primary" invisible="state not in ('opened', 'partial_shipped', 'fully_shipped')"/>
                     <button name="action_create_amendment" string="New Amendment" type="object" class="btn-secondary" invisible="state not in ('opened', 'partial_shipped')"/>
+                    <button name="action_post_margin_charges" string="Post Margin &amp; Charges" type="object" class="btn-secondary" groups="lc_flow.group_lc_manager" invisible="state in ('draft', 'cancelled') or margin_move_id"/>
+                    <button name="action_open_settlement_wizard" string="Settle LC / LTR &amp; FX" type="object" class="btn-secondary" groups="lc_flow.group_lc_manager" invisible="state not in ('opened', 'partial_shipped', 'fully_shipped', 'closed')"/>
+                    <button name="%(lc_flow.action_report_lc_summary)d" string="Print Financial Summary" type="action" class="btn-secondary"/>
                     <button name="action_close" string="Close LC" type="object" groups="lc_flow.group_lc_manager" invisible="state not in ('opened', 'partial_shipped', 'fully_shipped')"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'submitted', 'opened')"/>
                     <button name="action_reset_draft" string="Reset to Draft" type="object" invisible="state != 'cancelled'"/>
@@ -52,6 +58,9 @@
                         </button>
                         <button name="action_view_shipments" type="object" class="oe_stat_button" icon="fa-ship">
                             <field name="shipment_count" widget="statinfo" string="Shipments"/>
+                        </button>
+                        <button name="action_view_accounting_moves" type="object" class="oe_stat_button" icon="fa-book" invisible="accounting_move_count == 0">
+                            <field name="accounting_move_count" widget="statinfo" string="Journal Entries"/>
                         </button>
                     </div>
                     <div class="oe_title">
@@ -85,6 +94,25 @@
                         </group>
                     </group>
                     <notebook>
+                        <page string="Mandatory Progress" name="mandatory_progress">
+                            <group>
+                                <group string="Overall LC Completion">
+                                    <field name="shipping_mode_badge"/>
+                                    <field name="last_stage_label"/>
+                                    <field name="mandatory_progress_pct" widget="progressbar"/>
+                                </group>
+                                <group string="Mandatory Lifecycle Checklist">
+                                    <field name="step_pi_po_done" widget="boolean_toggle" readonly="1"/>
+                                    <field name="step_lc_opened_done" widget="boolean_toggle" readonly="1"/>
+                                    <field name="step_shipped_done" widget="boolean_toggle" readonly="1"/>
+                                    <field name="step_docs_verified_done" widget="boolean_toggle" readonly="1"/>
+                                    <field name="step_customs_released_done" widget="boolean_toggle" readonly="1"/>
+                                    <field name="step_goods_received_done" widget="boolean_toggle" readonly="1"/>
+                                    <field name="step_landed_cost_done" widget="boolean_toggle" readonly="1"/>
+                                    <field name="step_bills_settled_done" widget="boolean_toggle" readonly="1"/>
+                                </group>
+                            </group>
+                        </page>
                         <page string="Shipment &amp; Utilization" name="utilization">
                             <group>
                                 <group string="Shipping Terms">
@@ -122,8 +150,29 @@
                                     <field name="margin_payment_date"/>
                                     <field name="margin_refund_amount"/>
                                 </group>
-                                <group string="Bank Charges">
+                                <group string="Bank Charges, LTR &amp; Accounting">
                                     <field name="bank_charges_amount"/>
+                                    <field name="bank_journal_id"/>
+                                    <field name="margin_move_id"/>
+                                    <field name="ltr_loan_amount"/>
+                                    <field name="recorded_fx_diff"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Financial Summary" name="financial_summary">
+                            <group>
+                                <group string="LC &amp; Banking Cost (BDT)">
+                                    <field name="lc_amount_company" string="LC Value (BDT)"/>
+                                    <field name="bank_charges_amount"/>
+                                    <field name="recorded_fx_diff"/>
+                                    <field name="ltr_loan_amount"/>
+                                </group>
+                                <group string="Customs, Landed Cost &amp; Total (BDT)">
+                                    <field name="summary_customs_duty_bdt"/>
+                                    <field name="summary_vat_ait_bdt"/>
+                                    <field name="summary_cnf_freight_bdt"/>
+                                    <field name="summary_total_landed_bdt"/>
+                                    <field name="summary_total_acquisition_bdt" class="fw-bold"/>
                                 </group>
                             </group>
                         </page>

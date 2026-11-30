@@ -61,6 +61,11 @@ class LcDashboard(models.AbstractModel):
             if active_lcs
             else 0.0
         )
+        avg_progress = (
+            sum(active_lcs.mapped('mandatory_progress_pct')) / len(active_lcs)
+            if active_lcs
+            else 0.0
+        )
 
         pending_pis = Pi.search([
             ('company_id', 'in', company_ids),
@@ -100,6 +105,7 @@ class LcDashboard(models.AbstractModel):
             'expiring_lc_count': len(expiring_lcs),
             'total_lc_bdt': total_lc_bdt,
             'avg_utilization': round(avg_utilization, 1),
+            'avg_progress': round(avg_progress, 1),
             'margin_locked': margin_locked,
             'pending_pi_count': len(pending_pis),
             'pending_pi_bdt': sum(pending_pis.mapped('amount_total_company')),
@@ -308,6 +314,21 @@ class LcDashboard(models.AbstractModel):
                 'expiry_tone': expiry_tone,
                 'state': lc.state,
                 'state_label': state_labels.get(lc.state, lc.state),
+                'mandatory_steps_done': lc.mandatory_steps_done,
+                'mandatory_steps_total': lc.mandatory_steps_total,
+                'mandatory_progress_pct': lc.mandatory_progress_pct,
+                'shipping_mode_badge': lc.shipping_mode_badge,
+                'last_stage_label': lc.last_stage_label,
+                'steps': [
+                    {'code': 'PI/PO', 'done': lc.step_pi_po_done},
+                    {'code': 'LC', 'done': lc.step_lc_opened_done},
+                    {'code': 'Ship', 'done': lc.step_shipped_done},
+                    {'code': 'Docs', 'done': lc.step_docs_verified_done},
+                    {'code': 'B/E', 'done': lc.step_customs_released_done},
+                    {'code': 'Recv', 'done': lc.step_goods_received_done},
+                    {'code': 'Cost', 'done': lc.step_landed_cost_done},
+                    {'code': 'Bill', 'done': lc.step_bills_settled_done},
+                ],
             })
         return rows
 

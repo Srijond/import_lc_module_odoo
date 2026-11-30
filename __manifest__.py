@@ -29,6 +29,7 @@ Manage the complete commercial import lifecycle in Odoo:
         'views/lc_indent_views.xml',
         'views/lc_proforma_invoice_views.xml',
         'views/lc_application_views.xml',
+        'views/lc_settlement_wizard_views.xml',
         'views/lc_amendment_views.xml',
         'views/lc_shipment_views.xml',
         'views/lc_document_views.xml',

@@ -19,7 +19,7 @@ class StockPicking(models.Model):
         string='Import Shipment',
         index=True,
         tracking=True,
-        domain="[('purchase_order_id', '=', purchase_id)]",
+        domain="[('state', '!=', 'cancelled')]",
     )
 
     @api.depends('purchase_id', 'purchase_id.lc_ids', 'lc_shipment_id')

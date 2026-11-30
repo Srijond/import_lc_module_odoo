@@ -64,6 +64,27 @@
                             <field name="document_count" widget="statinfo" string="Documents"/>
                         </button>
                     </div>
+                    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"
+                         role="alert"
+                         invisible="not has_mismatch or mismatch_approved">
+                        <div>
+                            <strong><i class="fa fa-exclamation-triangle me-1"/>CI / PL / BL Mismatch Detected:</strong>
+                            <div class="small mt-1"><field name="mismatch_summary" readonly="1" nolabel="1"/></div>
+                        </div>
+                        <button name="action_approve_mismatch"
+                                string="Approve Mismatch"
+                                type="object"
+                                class="btn btn-sm btn-warning"
+                                groups="lc_flow.group_lc_manager"/>
+                    </div>
+                    <div class="alert alert-success d-flex align-items-center justify-content-between mb-3"
+                         role="alert"
+                         invisible="not has_mismatch or not mismatch_approved">
+                        <div>
+                            <i class="fa fa-check-circle me-1"/>
+                            <strong>Mismatch Approved</strong> by <field name="mismatch_approved_by" readonly="1" nolabel="1" class="fw-semibold"/>
+                        </div>
+                    </div>
                     <div class="oe_title">
                         <span class="o_form_label">Import Shipment</span>
                         <h1><field name="name"/></h1>
@@ -92,20 +113,31 @@
                     <notebook>
                         <page string="Shipped Goods &amp; Discrepancy" name="lines">
                             <field name="line_ids" readonly="state in ('received', 'cancelled')">
-                                <list editable="bottom">
+                                <list editable="bottom" decoration-danger="has_mismatch">
                                     <field name="sequence" widget="handle"/>
                                     <field name="product_id"/>
-                                    <field name="name"/>
+                                    <field name="name" optional="hide"/>
                                     <field name="uom_id"/>
-                                    <field name="product_qty" string="Shipped Qty"/>
+                                    <field name="pi_qty" optional="show"/>
+                                    <field name="product_qty" string="CI / Shipped Qty"/>
+                                    <field name="pl_qty" optional="show"/>
+                                    <field name="bl_qty" optional="show"/>
                                     <field name="received_qty"/>
                                     <field name="damaged_qty"/>
                                     <field name="short_qty"/>
-                                    <field name="price_unit"/>
+                                    <field name="pi_price_unit" optional="show"/>
+                                    <field name="price_unit" string="CI Unit Cost"/>
                                     <field name="price_subtotal"/>
+                                    <field name="has_mismatch" column_invisible="1"/>
+                                    <field name="mismatch_summary" optional="show"/>
                                     <field name="pi_line_id" optional="hide"/>
                                 </list>
                             </field>
+                            <group>
+                                <field name="has_mismatch" invisible="1"/>
+                                <field name="mismatch_approved" invisible="1"/>
+                                <field name="mismatch_note" invisible="not has_mismatch" placeholder="Explain reason for CI / PL / BL quantity or unit cost variance..."/>
+                            </group>
                             <group class="oe_subtotal_footer">
                                 <field name="total_qty"/>
                                 <field name="total_received_qty"/>
@@ -126,14 +158,65 @@
                                 <group string="Customs &amp; Total Acquisition">
                                     <field name="cost_customs_duty"/>
                                     <field name="cost_other"/>
-                                    <div class="oe_title">
+                                    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"
+                         role="alert"
+                         invisible="not has_mismatch or mismatch_approved">
+                        <div>
+                            <strong><i class="fa fa-exclamation-triangle me-1"/>CI / PL / BL Mismatch Detected:</strong>
+                            <div class="small mt-1"><field name="mismatch_summary" readonly="1" nolabel="1"/></div>
+                        </div>
+                        <button name="action_approve_mismatch"
+                                string="Approve Mismatch"
+                                type="object"
+                                class="btn btn-sm btn-warning"
+                                groups="lc_flow.group_lc_manager"/>
+                    </div>
+                    <div class="alert alert-success d-flex align-items-center justify-content-between mb-3"
+                         role="alert"
+                         invisible="not has_mismatch or not mismatch_approved">
+                        <div>
+                            <i class="fa fa-check-circle me-1"/>
+                            <strong>Mismatch Approved</strong> by <field name="mismatch_approved_by" readonly="1" nolabel="1" class="fw-semibold"/>
+                        </div>
+                    </div>
+                    <div class="oe_title">
                                         <label for="total_landed_cost_bdt" string="Total Landed Cost"/>
                                         <h3><field name="total_landed_cost_bdt"/></h3>
                                     </div>
-                                    <div class="oe_title">
+                                    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"
+                         role="alert"
+                         invisible="not has_mismatch or mismatch_approved">
+                        <div>
+                            <strong><i class="fa fa-exclamation-triangle me-1"/>CI / PL / BL Mismatch Detected:</strong>
+                            <div class="small mt-1"><field name="mismatch_summary" readonly="1" nolabel="1"/></div>
+                        </div>
+                        <button name="action_approve_mismatch"
+                                string="Approve Mismatch"
+                                type="object"
+                                class="btn btn-sm btn-warning"
+                                groups="lc_flow.group_lc_manager"/>
+                    </div>
+                    <div class="alert alert-success d-flex align-items-center justify-content-between mb-3"
+                         role="alert"
+                         invisible="not has_mismatch or not mismatch_approved">
+                        <div>
+                            <i class="fa fa-check-circle me-1"/>
+                            <strong>Mismatch Approved</strong> by <field name="mismatch_approved_by" readonly="1" nolabel="1" class="fw-semibold"/>
+                        </div>
+                    </div>
+                    <div class="oe_title">
                                         <label for="unit_landed_cost_bdt" string="Per Unit Landed Cost"/>
                                         <h4><field name="unit_landed_cost_bdt"/></h4>
                                     </div>
+                                </group>
+                            </group>
+                            <group string="Bill ↔ Landed Cost Clearing Reconciliation">
+                                <group>
+                                    <field name="billed_acquisition_cost_bdt"/>
+                                    <field name="posted_landed_cost_bdt"/>
+                                </group>
+                                <group>
+                                    <field name="clearing_variance_bdt"/>
                                 </group>
                             </group>
                         </page>

@@ -111,6 +111,38 @@ class LcCustomsClearance(models.Model):
         currency_field='currency_id',
         tracking=True,
     )
+    non_recoverable_duty_amount = fields.Monetary(
+        string='Non-Recoverable Duty (Cost)',
+        compute='_compute_total_duty',
+        store=True,
+        currency_field='currency_id',
+        help='CD, RD, SD and other non-recoverable duties added to Inventory Landed Cost.',
+    )
+    recoverable_vat_amount = fields.Monetary(
+        string='Recoverable VAT / AT (Asset)',
+        compute='_compute_total_duty',
+        store=True,
+        currency_field='currency_id',
+        help='Input VAT / Advance Tax posted to VAT Receivable (excluded from inventory cost).',
+    )
+    recoverable_ait_amount = fields.Monetary(
+        string='Recoverable AIT (Asset)',
+        compute='_compute_total_duty',
+        store=True,
+        currency_field='currency_id',
+        help='Advance Income Tax posted to AIT Receivable (excluded from inventory cost).',
+    )
+    bank_journal_id = fields.Many2one(
+        'account.journal',
+        string='Duty Payment Bank Journal',
+        domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]",
+    )
+    vat_ait_move_id = fields.Many2one(
+        'account.move',
+        string='VAT & AIT Journal Entry',
+        readonly=True,
+        copy=False,
+    )
 
     # Payment & Release Milestones
     duty_payment_ref = fields.Char(string='Challan / Payment Ref', tracking=True)
@@ -146,10 +178,18 @@ class LcCustomsClearance(models.Model):
             elif not rec.transport_mode:
                 rec.transport_mode = 'sea'
 
-    @api.depends('duty_line_ids.amount')
+    @api.depends('duty_line_ids.amount', 'duty_line_ids.is_recoverable', 'duty_line_ids.duty_type')
     def _compute_total_duty(self):
         for rec in self:
-            rec.total_duty_amount = sum(rec.duty_line_ids.mapped('amount'))
+            lines = rec.duty_line_ids
+            rec.total_duty_amount = sum(lines.mapped('amount'))
+            rec.non_recoverable_duty_amount = sum(lines.filtered(lambda l: not l.is_recoverable).mapped('amount'))
+            rec.recoverable_ait_amount = sum(
+                lines.filtered(lambda l: l.is_recoverable and l.duty_type == 'ait').mapped('amount')
+            )
+            rec.recoverable_vat_amount = sum(
+                lines.filtered(lambda l: l.is_recoverable and l.duty_type != 'ait').mapped('amount')
+            )
 
     @api.constrains('shipment_id')
     def _check_shipment_single_clearance(self):
@@ -187,7 +227,12 @@ class LcCustomsClearance(models.Model):
                 ]
                 rec.write({
                     'duty_line_ids': [
-                        Command.create({'duty_type': dtype, 'name': dname, 'amount': 0.0})
+                        Command.create({
+                            'duty_type': dtype,
+                            'name': dname,
+                            'amount': 0.0,
+                            'is_recoverable': dtype in ('vat', 'ait', 'at'),
+                        })
                         for dtype, dname in default_duties
                     ]
                 })
@@ -228,6 +273,70 @@ class LcCustomsClearance(models.Model):
     def action_reset_draft(self):
         self._ensure_state('cancelled', _('reset to draft'))
         self.write({'state': 'draft'})
+
+    def action_post_vat_ait_entry(self):
+        """Post Recoverable Import VAT and AIT to Current Asset accounts (excluded from Inventory Cost)."""
+        self.ensure_one()
+        if self.vat_ait_move_id and self.vat_ait_move_id.state == 'posted':
+            raise UserError(_('VAT & AIT Journal Entry (%s) is already posted.') % self.vat_ait_move_id.name)
+        vat_amt = round(self.recoverable_vat_amount or 0.0, 2)
+        ait_amt = round(self.recoverable_ait_amount or 0.0, 2)
+        total = round(vat_amt + ait_amt, 2)
+        if total <= 0:
+            raise UserError(_('No recoverable VAT or AIT amount found on this Customs Clearance.'))
+
+        company = self.company_id or self.env.company
+        if vat_amt > 0 and not company.lc_vat_receivable_account_id:
+            raise UserError(_('Please configure Input VAT Receivable Account in Import & LC Settings (or click Auto-Setup LC Accounts).'))
+        if ait_amt > 0 and not company.lc_ait_receivable_account_id:
+            raise UserError(_('Please configure Advance Income Tax (AIT) Account in Import & LC Settings (or click Auto-Setup LC Accounts).'))
+
+        bank_journal = self.bank_journal_id or self.env['account.journal'].search(
+            [('company_id', '=', company.id), ('type', '=', 'bank')], limit=1
+        )
+        if not bank_journal or not bank_journal.default_account_id:
+            raise UserError(_('Please select a Duty Payment Bank Journal with a default account.'))
+
+        misc_journal = company.lc_default_journal_id or bank_journal
+        line_vals = []
+        if vat_amt > 0:
+            line_vals.append((0, 0, {
+                'name': _('Import Input VAT (B/E %s)') % (self.be_number or self.name),
+                'account_id': company.lc_vat_receivable_account_id.id,
+                'debit': vat_amt,
+                'credit': 0.0,
+            }))
+        if ait_amt > 0:
+            line_vals.append((0, 0, {
+                'name': _('Import Advance Income Tax / AIT (B/E %s)') % (self.be_number or self.name),
+                'account_id': company.lc_ait_receivable_account_id.id,
+                'debit': ait_amt,
+                'credit': 0.0,
+            }))
+        line_vals.append((0, 0, {
+            'name': _('Customs VAT/AIT Payment (Challan %s)') % (self.duty_payment_ref or self.be_number or self.name),
+            'account_id': bank_journal.default_account_id.id,
+            'debit': 0.0,
+            'credit': total,
+        }))
+
+        move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': self.duty_payment_date or self.be_date or fields.Date.context_today(self),
+            'journal_id': misc_journal.id,
+            'ref': _('Import VAT & AIT - B/E %s') % (self.be_number or self.name),
+            'lc_id': self.lc_id.id,
+            'lc_shipment_id': self.shipment_id.id,
+            'import_cost_type': 'duty',
+            'line_ids': line_vals,
+        })
+        move.action_post()
+        self.vat_ait_move_id = move.id
+        self.message_post(
+            body=_('Posted Recoverable VAT & AIT Entry <b>%s</b> (VAT: %s, AIT: %s BDT).')
+            % (move.name, vat_amt, ait_amt)
+        )
+        return True
 
 
 class LcCustomsDutyLine(models.Model):

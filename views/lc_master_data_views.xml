@@ -58,4 +58,21 @@
         <field name="res_model">lc.type</field>
         <field name="view_mode">list,form</field>
     </record>
+
+    <!-- Expose Costing Method (AVCO / FIFO) on Product Category for LC Managers -->
+    <record id="view_product_category_form_inherit_lc_flow" model="ir.ui.view">
+        <field name="name">product.category.form.inherit.lc.flow</field>
+        <field name="model">product.category</field>
+        <field name="inherit_id" ref="product.product_category_form_view"/>
+        <field name="arch" type="xml">
+            <notebook position="inside">
+                <page name="lc_costing" string="Costing &amp; Valuation" groups="lc_flow.group_lc_manager">
+                    <group>
+                        <field name="property_cost_method"/>
+                        <field name="property_valuation"/>
+                    </group>
+                </page>
+            </notebook>
+        </field>
+    </record>
 </odoo>

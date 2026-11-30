@@ -20,6 +20,59 @@
                             <field name="lc_chatter_default_hidden"/>
                         </setting>
                     </block>
+                    <block title="Commercial &amp; Document Mismatch Control" name="lc_flow_mismatch_settings">
+                        <setting id="lc_mismatch_policy_setting"
+                                 string="CI / PL / BL Mismatch Policy"
+                                 help="Choose whether quantity or unit cost mismatches require a Discrepancy Note (Warning) or strictly block until LC Manager approval.">
+                            <field name="lc_mismatch_policy" widget="radio"/>
+                        </setting>
+                    </block>
+                    <block title="Import &amp; LC Accounting Defaults" name="lc_flow_accounting_settings">
+                        <setting id="lc_auto_setup_accounts_setting"
+                                 string="Quick Setup Default Accounts"
+                                 help="Automatically create and assign standard LC Margin, Bank Charges, LTR Loan, Input VAT, AIT, and Clearing accounts.">
+                            <button name="action_auto_setup_lc_accounts"
+                                    type="object"
+                                    string="Auto-Setup LC Accounts"
+                                    class="btn-primary"
+                                    icon="fa-magic"/>
+                        </setting>
+                        <setting id="lc_default_journal_setting"
+                                 string="LC Miscellaneous Journal"
+                                 help="Journal used for LC Margin, VAT/AIT, and LTR settlement entries.">
+                            <field name="lc_default_journal_id"/>
+                        </setting>
+                        <setting id="lc_margin_account_setting"
+                                 string="LC Margin Deposit Account"
+                                 help="Current Asset account holding bank cash margins for open LCs.">
+                            <field name="lc_margin_account_id"/>
+                        </setting>
+                        <setting id="lc_bank_charges_account_setting"
+                                 string="LC Bank Charges Account"
+                                 help="Expense account for LC opening commission, SWIFT, and stamp charges.">
+                            <field name="lc_bank_charges_account_id"/>
+                        </setting>
+                        <setting id="lc_ltr_loan_account_setting"
+                                 string="LTR / UPAS Loan Account"
+                                 help="Current Liability account for Bank LTR / PAD / UPAS financing.">
+                            <field name="lc_ltr_loan_account_id"/>
+                        </setting>
+                        <setting id="lc_vat_receivable_account_setting"
+                                 string="Input VAT Receivable Account"
+                                 help="Current Asset account for recoverable Import VAT (excluded from inventory cost).">
+                            <field name="lc_vat_receivable_account_id"/>
+                        </setting>
+                        <setting id="lc_ait_receivable_account_setting"
+                                 string="Advance Income Tax (AIT) Account"
+                                 help="Current Asset account for recoverable Import AIT (excluded from inventory cost).">
+                            <field name="lc_ait_receivable_account_id"/>
+                        </setting>
+                        <setting id="lc_clearing_account_setting"
+                                 string="LC Landed Cost Clearing Account"
+                                 help="Clearing account to reconcile Vendor Bills against Landed Cost postings.">
+                            <field name="lc_clearing_account_id"/>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

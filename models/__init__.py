@@ -4,6 +4,7 @@ from . import lc_master_data
 from . import lc_indent
 from . import lc_proforma_invoice
 from . import lc_application
+from . import lc_settlement_wizard
 from . import lc_amendment
 from . import lc_shipment
 from . import lc_document

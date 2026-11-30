@@ -31,6 +31,7 @@
                     <button name="action_submit_be" string="Submit B/E" type="object" class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_mark_assessed" string="Mark Assessed" type="object" class="btn-primary" invisible="state not in ('draft', 'be_submitted')"/>
                     <button name="action_mark_duty_paid" string="Record Duty Payment" type="object" class="btn-primary" invisible="state != 'assessed'"/>
+                    <button name="action_post_vat_ait_entry" string="Post VAT &amp; AIT Entry" type="object" class="btn-secondary" groups="lc_flow.group_lc_manager" invisible="state in ('draft', 'cancelled') or vat_ait_move_id"/>
                     <button name="action_release" string="Customs Released" type="object" class="btn-success" invisible="state != 'duty_paid'"/>
                     <button name="action_deliver" string="Delivered to Warehouse" type="object" class="btn-success" invisible="state != 'released'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'be_submitted', 'assessed')"/>
@@ -63,11 +64,16 @@
                     <group>
                         <group string="Customs Assessment">
                             <field name="assessable_value_bdt"/>
-                            <field name="total_duty_amount"/>
+                            <field name="non_recoverable_duty_amount"/>
+                            <field name="recoverable_vat_amount"/>
+                            <field name="recoverable_ait_amount"/>
+                            <field name="total_duty_amount" class="fw-bold"/>
                         </group>
                         <group string="Payment &amp; Release Milestones">
                             <field name="duty_payment_ref"/>
                             <field name="duty_payment_date"/>
+                            <field name="bank_journal_id"/>
+                            <field name="vat_ait_move_id"/>
                             <field name="release_order_number"/>
                             <field name="release_date"/>
                             <field name="delivery_date"/>

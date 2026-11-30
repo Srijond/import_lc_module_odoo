@@ -77,7 +77,8 @@
                                 </div>
                                 <div class="fw-semibold text-primary mb-2" t-out="this.formatMoney(this.state.data.kpis.total_lc_bdt)"/>
                                 <div class="small text-muted d-flex justify-content-between border-top pt-2">
-                                    <span>Avg Shipped: <strong t-out="this.state.data.kpis.avg_utilization"/>%</span>
+                                    <span>Progress: <strong t-out="this.state.data.kpis.avg_progress"/>%</span>
+                                    <span>Shipped: <strong t-out="this.state.data.kpis.avg_utilization"/>%</span>
                                     <span>Margin: <strong t-out="this.formatMoney(this.state.data.kpis.margin_locked)"/></span>
                                 </div>
                             </div>
@@ -175,7 +176,7 @@
                                                 <th>LC / Bank No</th>
                                                 <th>Supplier</th>
                                                 <th>Amount</th>
-                                                <th>Shipped</th>
+                                                <th>Last Stage &amp; Progress</th>
                                                 <th>Expiry</th>
                                                 <th>Status</th>
                                             </tr>
@@ -191,11 +192,25 @@
                                                         <div class="text-truncate" style="max-width: 140px;" t-out="lc.partner_name"/>
                                                         <div class="small text-muted text-truncate" style="max-width: 140px;" t-out="lc.bank_name"/>
                                                     </td>
-                                                    <td class="fw-semibold text-nowrap" t-out="this.formatMoney(lc.lc_amount, lc.currency_symbol)"/>
-                                                    <td style="min-width: 90px;">
-                                                        <div class="small fw-semibold mb-1"><t t-out="lc.utilization_rate"/>%</div>
-                                                        <div class="progress" style="height: 5px;">
-                                                            <div class="progress-bar bg-primary" t-attf-style="width: {{ Math.min(lc.utilization_rate, 100) }}%"/>
+                                                    <td class="fw-semibold text-nowrap">
+                                                        <div t-out="this.formatMoney(lc.lc_amount, lc.currency_symbol)"/>
+                                                        <div class="small text-muted" t-out="lc.shipping_mode_badge"/>
+                                                    </td>
+                                                    <td style="min-width: 175px;">
+                                                        <div class="d-flex justify-content-between align-items-center small fw-semibold mb-1">
+                                                            <span t-out="lc.last_stage_label"/>
+                                                            <span class="text-primary ms-1"><t t-out="lc.mandatory_progress_pct"/>%</span>
+                                                        </div>
+                                                        <div class="progress mb-1" style="height: 6px;">
+                                                            <div t-attf-class="progress-bar {{ lc.mandatory_progress_pct >= 100 ? 'bg-success' : 'bg-primary' }}"
+                                                                 t-attf-style="width: {{ lc.mandatory_progress_pct }}%"/>
+                                                        </div>
+                                                        <div class="d-flex flex-wrap gap-1">
+                                                            <t t-foreach="lc.steps" t-as="st" t-key="st.code">
+                                                                <span t-attf-class="badge {{ st.done ? 'text-bg-success' : 'text-bg-light text-muted border' }}"
+                                                                      style="font-size: 0.65rem; padding: 2px 4px;"
+                                                                      t-out="st.code"/>
+                                                            </t>
                                                         </div>
                                                     </td>
                                                     <td>

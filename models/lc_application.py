@@ -136,9 +136,83 @@ class LcApplication(models.Model):
         currency_field='company_currency_id',
         tracking=True,
     )
+    bank_journal_id = fields.Many2one(
+        'account.journal',
+        string='Payment Bank Journal',
+        domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]",
+        help='Bank journal used to pay LC margin deposit and bank charges.',
+    )
+    margin_move_id = fields.Many2one(
+        'account.move',
+        string='Margin & Charges Entry',
+        readonly=True,
+        copy=False,
+    )
+    ltr_loan_amount = fields.Monetary(
+        string='LTR / UPAS Loan (BDT)',
+        currency_field='company_currency_id',
+        tracking=True,
+        copy=False,
+    )
+    recorded_fx_diff = fields.Monetary(
+        string='FX Loss / (Gain) (BDT)',
+        currency_field='company_currency_id',
+        tracking=True,
+        copy=False,
+    )
+    accounting_move_ids = fields.One2many(
+        'account.move',
+        'lc_id',
+        string='LC Accounting Entries',
+    )
+    accounting_move_count = fields.Integer(
+        string='Accounting Entries',
+        compute='_compute_accounting_move_count',
+    )
+    summary_customs_duty_bdt = fields.Monetary(
+        string='Customs Duty (Cost)',
+        currency_field='company_currency_id',
+        compute='_compute_financial_summary',
+    )
+    summary_vat_ait_bdt = fields.Monetary(
+        string='Recoverable VAT & AIT',
+        currency_field='company_currency_id',
+        compute='_compute_financial_summary',
+    )
+    summary_cnf_freight_bdt = fields.Monetary(
+        string='Freight, Insurance & C&F',
+        currency_field='company_currency_id',
+        compute='_compute_financial_summary',
+    )
+    summary_total_landed_bdt = fields.Monetary(
+        string='Total Landed Cost (BDT)',
+        currency_field='company_currency_id',
+        compute='_compute_financial_summary',
+    )
+    summary_total_acquisition_bdt = fields.Monetary(
+        string='Total LC Acquisition Cost (BDT)',
+        currency_field='company_currency_id',
+        compute='_compute_financial_summary',
+    )
 
     amendment_ids = fields.One2many('lc.amendment', 'lc_id', string='Amendments')
     shipment_ids = fields.One2many('lc.shipment', 'lc_id', string='Shipments')
+    document_ids = fields.One2many('lc.document', 'lc_id', string='Trade Documents')
+
+    # Mandatory LC Lifecycle Milestones & Progress
+    step_pi_po_done = fields.Boolean(string='1. PI & PO Linked', compute='_compute_mandatory_progress')
+    step_lc_opened_done = fields.Boolean(string='2. LC Opened & Bank Ref', compute='_compute_mandatory_progress')
+    step_shipped_done = fields.Boolean(string='3. Shipment Booked / Shipped', compute='_compute_mandatory_progress')
+    step_docs_verified_done = fields.Boolean(string='4. Trade Docs Verified', compute='_compute_mandatory_progress')
+    step_customs_released_done = fields.Boolean(string='5. Customs B/E Released', compute='_compute_mandatory_progress')
+    step_goods_received_done = fields.Boolean(string='6. Goods Received', compute='_compute_mandatory_progress')
+    step_landed_cost_done = fields.Boolean(string='7. Landed Cost Posted', compute='_compute_mandatory_progress')
+    step_bills_settled_done = fields.Boolean(string='8. Vendor Bills Posted', compute='_compute_mandatory_progress')
+    mandatory_steps_done = fields.Integer(string='Steps Completed', compute='_compute_mandatory_progress')
+    mandatory_steps_total = fields.Integer(string='Total Mandatory Steps', compute='_compute_mandatory_progress')
+    mandatory_progress_pct = fields.Float(string='LC Progress (%)', compute='_compute_mandatory_progress')
+    shipping_mode_badge = fields.Char(string='Shipment Mode', compute='_compute_mandatory_progress')
+    last_stage_label = fields.Char(string='Last Completed Stage', compute='_compute_mandatory_progress')
 
     shipped_amount = fields.Monetary(
         string='Total Shipped Amount',
@@ -232,6 +306,72 @@ class LcApplication(models.Model):
             rec.purchase_order_count = len(rec.purchase_order_ids)
             rec.amendment_count = len(rec.amendment_ids)
             rec.shipment_count = len(rec.shipment_ids.filtered(lambda s: s.state != 'cancelled'))
+
+    @api.depends(
+        'state', 'lc_number', 'pi_ids.state', 'purchase_order_ids.state',
+        'shipment_ids.state', 'shipment_ids.customs_clearance_ids.state',
+        'document_ids.state', 'utilization_rate',
+    )
+    def _compute_mandatory_progress(self):
+        LandedCost = self.env['stock.landed.cost']
+        AccountMove = self.env['account.move']
+        for rec in self:
+            active_pis = rec.pi_ids.filtered(lambda p: p.state != 'cancelled')
+            active_pos = rec.purchase_order_ids.filtered(lambda po: po.state != 'cancel')
+            active_shps = rec.shipment_ids.filtered(lambda s: s.state != 'cancelled')
+            shipped_shps = active_shps.filtered(lambda s: s.state != 'draft')
+
+            s1 = bool(active_pis and active_pos)
+            s2 = rec.state in ('opened', 'partial_shipped', 'fully_shipped', 'closed') and bool(rec.lc_number)
+            s3 = bool(shipped_shps)
+            s4 = bool(rec.document_ids.filtered(lambda d: d.state == 'verified'))
+            s5 = bool(active_shps.mapped('customs_clearance_ids').filtered(lambda c: c.state in ('released', 'delivered')))
+            s6 = bool(active_shps.filtered(lambda s: s.state == 'received'))
+            s7 = bool(LandedCost.search_count([('lc_id', '=', rec.id), ('state', '=', 'done')]))
+            s8 = bool(AccountMove.search_count([
+                ('lc_id', '=', rec.id),
+                ('move_type', '=', 'in_invoice'),
+                ('state', '=', 'posted'),
+            ]))
+
+            steps = [
+                (s1, 'PI & PO Linked'),
+                (s2, 'LC Opened'),
+                (s3, 'Shipped'),
+                (s4, 'Docs Verified'),
+                (s5, 'Customs Released'),
+                (s6, 'Goods Received'),
+                (s7, 'Landed Cost Posted'),
+                (s8, 'Bills Posted'),
+            ]
+            done_count = sum(1 for flag, _ in steps if flag)
+            total_count = len(steps)
+
+            last_label = 'Draft / Not Started'
+            for flag, label in steps:
+                if flag:
+                    last_label = label
+
+            if not shipped_shps:
+                ship_badge = 'Not Shipped'
+            elif rec.state == 'fully_shipped' or rec.utilization_rate >= 99.9:
+                ship_badge = 'Full (100%)'
+            else:
+                ship_badge = f'Partial ({round(rec.utilization_rate, 0):.0f}%)'
+
+            rec.step_pi_po_done = s1
+            rec.step_lc_opened_done = s2
+            rec.step_shipped_done = s3
+            rec.step_docs_verified_done = s4
+            rec.step_customs_released_done = s5
+            rec.step_goods_received_done = s6
+            rec.step_landed_cost_done = s7
+            rec.step_bills_settled_done = s8
+            rec.mandatory_steps_done = done_count
+            rec.mandatory_steps_total = total_count
+            rec.mandatory_progress_pct = round((done_count / total_count) * 100.0, 1)
+            rec.shipping_mode_badge = ship_badge
+            rec.last_stage_label = f'{last_label} ({done_count}/{total_count})'
 
     @api.constrains('lc_number', 'company_id')
     def _check_unique_lc_number(self):
@@ -412,3 +552,134 @@ class LcApplication(models.Model):
             [('lc_id', '=', self.id)],
             {'default_lc_id': self.id},
         )
+
+    @api.depends('accounting_move_ids')
+    def _compute_accounting_move_count(self):
+        for rec in self:
+            rec.accounting_move_count = len(rec.accounting_move_ids)
+
+    @api.depends(
+        'lc_amount_company',
+        'bank_charges_amount',
+        'recorded_fx_diff',
+        'shipment_ids.cost_freight',
+        'shipment_ids.cost_insurance',
+        'shipment_ids.cost_cnf',
+        'shipment_ids.cost_other',
+        'shipment_ids.cost_customs_duty',
+        'shipment_ids.total_landed_cost_bdt',
+        'shipment_ids.customs_clearance_ids.duty_line_ids.amount',
+        'shipment_ids.customs_clearance_ids.duty_line_ids.is_recoverable',
+    )
+    def _compute_financial_summary(self):
+        for rec in self:
+            shipments = rec.shipment_ids.filtered(lambda s: s.state != 'cancelled')
+            clearances = shipments.mapped('customs_clearance_ids').filtered(lambda c: c.state != 'cancelled')
+            duty_lines = clearances.mapped('duty_line_ids')
+            rec.summary_vat_ait_bdt = sum(duty_lines.filtered(lambda l: l.is_recoverable).mapped('amount'))
+            rec.summary_customs_duty_bdt = sum(duty_lines.filtered(lambda l: not l.is_recoverable).mapped('amount'))
+            rec.summary_cnf_freight_bdt = sum(
+                (s.cost_freight or 0.0) + (s.cost_insurance or 0.0) + (s.cost_cnf or 0.0) + (s.cost_other or 0.0)
+                for s in shipments
+            )
+            rec.summary_total_landed_bdt = sum(shipments.mapped('total_landed_cost_bdt'))
+            rec.summary_total_acquisition_bdt = (
+                (rec.lc_amount_company or 0.0)
+                + (rec.bank_charges_amount or 0.0)
+                + (rec.recorded_fx_diff or 0.0)
+                + rec.summary_total_landed_bdt
+            )
+
+    def action_view_accounting_moves(self):
+        return self._open_related_records(
+            _('LC Accounting Entries'),
+            'account.move',
+            [('lc_id', '=', self.id)],
+            {'default_lc_id': self.id},
+        )
+
+    def action_post_margin_charges(self):
+        """Post Journal Entry for LC Margin Deposit and Bank Charges."""
+        self.ensure_one()
+        if self.margin_move_id and self.margin_move_id.state == 'posted':
+            raise UserError(_('Margin & Bank Charges journal entry (%s) is already posted.') % self.margin_move_id.name)
+        margin = round(self.actual_margin_paid or 0.0, 2)
+        charges = round(self.bank_charges_amount or 0.0, 2)
+        total = round(margin + charges, 2)
+        if total <= 0:
+            raise UserError(_('Please enter Actual Margin Paid or Bank Charges & Commission before posting.'))
+
+        company = self.company_id or self.env.company
+        if margin > 0 and not company.lc_margin_account_id:
+            raise UserError(_('Please configure LC Margin Deposit Account in Import & LC Settings (or click Auto-Setup LC Accounts).'))
+        if charges > 0 and not company.lc_bank_charges_account_id:
+            raise UserError(_('Please configure LC Bank Charges Account in Import & LC Settings (or click Auto-Setup LC Accounts).'))
+
+        bank_journal = self.bank_journal_id or self.env['account.journal'].search(
+            [('company_id', '=', company.id), ('type', '=', 'bank')], limit=1
+        )
+        if not bank_journal or not bank_journal.default_account_id:
+            raise UserError(_('Please select a Payment Bank Journal with a default account.'))
+
+        misc_journal = company.lc_default_journal_id or bank_journal
+        line_vals = []
+        if margin > 0:
+            line_vals.append((0, 0, {
+                'name': _('LC Margin Deposit: %s') % (self.lc_number or self.name),
+                'account_id': company.lc_margin_account_id.id,
+                'debit': margin,
+                'credit': 0.0,
+            }))
+        if charges > 0:
+            line_vals.append((0, 0, {
+                'name': _('LC Bank Charges & Commission: %s') % (self.lc_number or self.name),
+                'account_id': company.lc_bank_charges_account_id.id,
+                'debit': charges,
+                'credit': 0.0,
+            }))
+        line_vals.append((0, 0, {
+            'name': _('Bank Payment for LC Margin/Charges: %s') % (self.lc_number or self.name),
+            'account_id': bank_journal.default_account_id.id,
+            'debit': 0.0,
+            'credit': total,
+        }))
+
+        move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': self.margin_payment_date or self.issue_date or fields.Date.context_today(self),
+            'journal_id': misc_journal.id,
+            'ref': _('LC Margin & Charges - %s') % (self.lc_number or self.name),
+            'lc_id': self.id,
+            'import_cost_type': 'bank',
+            'line_ids': line_vals,
+        })
+        move.action_post()
+        self.margin_move_id = move.id
+        self.message_post(body=_('Posted Margin & Bank Charges Journal Entry: <b>%s</b> (%s BDT).') % (move.name, total))
+        return True
+
+    def action_open_settlement_wizard(self):
+        """Open wizard to settle LC via Margin, LTR Loan, or Cash and record FX Gain/Loss."""
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        bank_journal = self.bank_journal_id or self.env['account.journal'].search(
+            [('company_id', '=', company.id), ('type', '=', 'bank')], limit=1
+        )
+        payable_acc = self.supplier_id.property_account_payable_id
+        remaining_margin = max((self.actual_margin_paid or 0.0) - (self.margin_refund_amount or 0.0), 0.0)
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Settle LC / Record LTR & FX'),
+            'res_model': 'lc.settlement.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_lc_id': self.id,
+                'default_lc_fcy_amount': self.lc_amount,
+                'default_booked_rate': self.exchange_rate or 1.0,
+                'default_settlement_rate': self.exchange_rate or 1.0,
+                'default_margin_used': remaining_margin,
+                'default_bank_journal_id': bank_journal.id if bank_journal else False,
+                'default_payable_account_id': payable_acc.id if payable_acc else False,
+            },
+        }

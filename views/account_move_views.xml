@@ -32,4 +32,69 @@
             </filter>
         </field>
     </record>
+
+    <!-- ============================================================ -->
+    <!-- Accounts List with Current Balance & Account Type Search      -->
+    <!-- ============================================================ -->
+    <record id="view_lc_account_balance_list" model="ir.ui.view">
+        <field name="name">lc.account.account.balance.list</field>
+        <field name="model">account.account</field>
+        <field name="arch" type="xml">
+            <list string="Accounts &amp; Balances" create="1" delete="0" decoration-muted="not active">
+                <field name="code" string="Number"/>
+                <field name="name" string="Account Name"/>
+                <field name="account_type" string="Type"/>
+                <field name="parent_id" string="Parent Account" optional="show"/>
+                <field name="opening_balance" string="Opening Balance" optional="hide"/>
+                <field name="current_balance"
+                       string="Current Balance"
+                       sum="Total Balance"
+                       decoration-success="current_balance &gt; 0"
+                       decoration-danger="current_balance &lt; 0"/>
+                <field name="company_currency_id" string="Currency" optional="show"/>
+                <field name="active" column_invisible="1"/>
+                <button name="action_view_lc_account_ledger"
+                        type="object"
+                        string="Ledger"
+                        icon="fa-list-alt"
+                        class="btn-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lc_account_balance_search" model="ir.ui.view">
+        <field name="name">lc.account.account.balance.search</field>
+        <field name="model">account.account</field>
+        <field name="arch" type="xml">
+            <search string="Search Accounts">
+                <field name="name" string="Account / Number"
+                       filter_domain="['|', ('name', 'ilike', self), ('code', '=ilike', self + '%')]"/>
+                <field name="account_type" string="Account Type"/>
+                <separator/>
+                <filter string="Receivable" name="type_receivable" domain="[('account_type', '=', 'asset_receivable')]"/>
+                <filter string="Payable" name="type_payable" domain="[('account_type', '=', 'liability_payable')]"/>
+                <filter string="Bank &amp; Cash" name="type_cash" domain="[('account_type', '=', 'asset_cash')]"/>
+                <filter string="Current Assets" name="type_current_assets" domain="[('account_type', '=', 'asset_current')]"/>
+                <filter string="Fixed Assets" name="type_fixed_assets" domain="[('account_type', '=', 'asset_fixed')]"/>
+                <filter string="Current Liabilities" name="type_current_liabilities" domain="[('account_type', '=', 'liability_current')]"/>
+                <filter string="Equity" name="type_equity" domain="[('internal_group', '=', 'equity')]"/>
+                <filter string="Income" name="type_income" domain="[('internal_group', '=', 'income')]"/>
+                <filter string="Expenses" name="type_expense" domain="[('internal_group', '=', 'expense')]"/>
+                <separator/>
+                <filter string="Accounts with Entries" name="used" domain="[('used', '=', True)]"/>
+                <group>
+                    <filter string="Account Type" name="group_account_type" context="{'group_by': 'account_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lc_account_balance_list" model="ir.actions.act_window">
+        <field name="name">Accounts (Ledger Balances)</field>
+        <field name="res_model">account.account</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_lc_account_balance_list"/>
+        <field name="search_view_id" ref="view_lc_account_balance_search"/>
+        <field name="context">{'include_inactive_account_parents': True}</field>
+    </record>
 </odoo>

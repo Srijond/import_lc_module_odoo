@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lc_settlement_wizard_form" model="ir.ui.view">
+        <field name="name">lc.settlement.wizard.form</field>
+        <field name="model">lc.settlement.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Settle LC / Record LTR &amp; FX">
+                <group>
+                    <group string="Settlement Details">
+                        <field name="lc_id"/>
+                        <field name="settlement_date"/>
+                        <field name="reference" placeholder="e.g. LTR-2026-0041"/>
+                        <field name="payable_account_id"/>
+                        <field name="bank_journal_id"/>
+                    </group>
+                    <group string="Currency &amp; Exchange Rate">
+                        <field name="currency_id" invisible="1"/>
+                        <field name="company_currency_id" invisible="1"/>
+                        <field name="lc_fcy_amount"/>
+                        <field name="booked_rate"/>
+                        <field name="settlement_rate"/>
+                        <field name="booked_bdt_amount"/>
+                        <field name="settled_bdt_amount"/>
+                        <field name="fx_difference"/>
+                    </group>
+                </group>
+                <group string="Funding Breakdown (BDT)">
+                    <group>
+                        <field name="margin_used"/>
+                        <field name="cash_paid"/>
+                    </group>
+                    <group>
+                        <field name="ltr_amount"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Post Settlement Entry" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

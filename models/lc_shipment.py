@@ -224,6 +224,53 @@ class LcShipment(models.Model):
         store=True,
         currency_field='company_currency_id',
     )
+    billed_acquisition_cost_bdt = fields.Monetary(
+        string='Posted Acquisition Bills (BDT)',
+        compute='_compute_clearing_reconciliation',
+        currency_field='company_currency_id',
+        help='Total posted non-supplier Vendor Bills (Freight, Insurance, C&F, Duty, Other) for this shipment.',
+    )
+    posted_landed_cost_bdt = fields.Monetary(
+        string='Posted Landed Costs (BDT)',
+        compute='_compute_clearing_reconciliation',
+        currency_field='company_currency_id',
+        help='Total validated Stock Landed Costs posted to Inventory for this shipment.',
+    )
+    clearing_variance_bdt = fields.Monetary(
+        string='Unreconciled Clearing Balance (BDT)',
+        compute='_compute_clearing_reconciliation',
+        currency_field='company_currency_id',
+        help='Difference between Posted Acquisition Bills and Validated Landed Costs (0 = fully reconciled).',
+    )
+
+    # Document Quantity & Unit Cost Mismatch Control (PI vs CI vs PL vs BL)
+    has_mismatch = fields.Boolean(
+        string='Document Mismatch Detected',
+        compute='_compute_mismatch',
+        store=True,
+    )
+    mismatch_summary = fields.Text(
+        string='Mismatch Details',
+        compute='_compute_mismatch',
+        store=True,
+    )
+    mismatch_approved = fields.Boolean(
+        string='Mismatch Approved',
+        default=False,
+        copy=False,
+        tracking=True,
+    )
+    mismatch_approved_by = fields.Many2one(
+        'res.users',
+        string='Approved By',
+        readonly=True,
+        copy=False,
+    )
+    mismatch_note = fields.Text(
+        string='Discrepancy / Mismatch Note',
+        tracking=True,
+        help='Explain the reason for CI / PL / BL quantity or unit cost variance.',
+    )
 
     state = fields.Selection(
         [
@@ -312,6 +359,78 @@ class LcShipment(models.Model):
             qty = rec.total_received_qty or rec.total_qty or 1.0
             rec.unit_landed_cost_bdt = total_cost / qty if qty else 0.0
 
+    @api.depends(
+        'vendor_bill_ids.state',
+        'vendor_bill_ids.amount_total_signed',
+        'vendor_bill_ids.import_cost_type',
+        'landed_cost_ids.state',
+        'landed_cost_ids.amount_total',
+    )
+    def _compute_clearing_reconciliation(self):
+        for rec in self:
+            acq_bills = rec.vendor_bill_ids.filtered(
+                lambda b: b.state == 'posted' and b.import_cost_type != 'supplier'
+            )
+            billed = sum(abs(b.amount_total_signed or 0.0) for b in acq_bills)
+            posted_lc = sum(rec.landed_cost_ids.filtered(lambda l: l.state == 'done').mapped('amount_total'))
+            rec.billed_acquisition_cost_bdt = billed
+            rec.posted_landed_cost_bdt = posted_lc
+            rec.clearing_variance_bdt = billed - posted_lc
+
+    @api.depends('line_ids.has_mismatch', 'line_ids.mismatch_summary')
+    def _compute_mismatch(self):
+        for rec in self:
+            mismatched_lines = rec.line_ids.filtered('has_mismatch')
+            rec.has_mismatch = bool(mismatched_lines)
+            if mismatched_lines:
+                rec.mismatch_summary = '\n'.join(
+                    f'• {line.product_id.display_name}: {line.mismatch_summary}'
+                    for line in mismatched_lines
+                )
+            else:
+                rec.mismatch_summary = False
+
+    def _check_mismatch_policy(self):
+        """Enforce configurable CI/PL/BL mismatch policy before clearance, receipt, or landed cost."""
+        policy = self.env['ir.config_parameter'].sudo().get_str('lc_flow.mismatch_policy', 'warn')
+        for rec in self:
+            if not rec.has_mismatch or rec.mismatch_approved:
+                continue
+            if policy == 'block':
+                raise UserError(
+                    _(
+                        'Document Quantity / Unit Cost Mismatch detected on %(shp)s:\n%(details)s\n\n'
+                        'Strict Block policy is active. An Import & LC Manager must click "Approve Mismatch" first.'
+                    )
+                    % {'shp': rec.display_name, 'details': rec.mismatch_summary}
+                )
+            # Policy == 'warn': require an explanation note and log warning in chatter
+            if not rec.mismatch_note:
+                raise UserError(
+                    _(
+                        'Document Mismatch detected on %(shp)s:\n%(details)s\n\n'
+                        'Please enter a "Discrepancy / Mismatch Note" explaining the variance before proceeding.'
+                    )
+                    % {'shp': rec.display_name, 'details': rec.mismatch_summary}
+                )
+            rec.message_post(
+                body=_('Proceeded with Mismatch Warning. Details:\n%(details)s\nNote: %(note)s')
+                % {'details': rec.mismatch_summary, 'note': rec.mismatch_note}
+            )
+
+    def action_approve_mismatch(self):
+        if not self.env.user.has_group('lc_flow.group_lc_manager'):
+            raise UserError(_('Only an Import & LC Manager can approve document mismatches.'))
+        for rec in self:
+            rec.write({
+                'mismatch_approved': True,
+                'mismatch_approved_by': self.env.user.id,
+            })
+            rec.message_post(
+                body=_('Document Mismatch approved by %(user)s. Summary:\n%(details)s')
+                % {'user': self.env.user.name, 'details': rec.mismatch_summary or '-'}
+            )
+
     @api.constrains('etd', 'eta')
     def _check_dates(self):
         for rec in self:
@@ -354,6 +473,9 @@ class LcShipment(models.Model):
 
     def write(self, vals):
         lcs_before = self.mapped('lc_id')
+        if 'line_ids' in vals and 'mismatch_approved' not in vals:
+            vals['mismatch_approved'] = False
+            vals['mismatch_approved_by'] = False
         res = super().write(vals)
         if any(k in vals for k in ('state', 'line_ids', 'lc_id')):
             (lcs_before | self.mapped('lc_id'))._update_shipment_state()
@@ -401,10 +523,12 @@ class LcShipment(models.Model):
 
     def action_mark_cleared(self):
         self._ensure_state('arrived', _('mark as Customs Cleared'))
+        self._check_mismatch_policy()
         self.write({'state': 'cleared'})
 
     def action_mark_received(self):
         self._ensure_state(('arrived', 'cleared'), _('mark as Goods Received'))
+        self._check_mismatch_policy()
         self.write({'state': 'received'})
 
     def action_create_customs_clearance(self):
@@ -485,6 +609,7 @@ class LcShipment(models.Model):
     def action_create_landed_cost(self):
         """Helper to create a draft Landed Cost record pre-linked to picking and shipment."""
         self.ensure_one()
+        self._check_mismatch_policy()
         incoming_pickings = self.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming')
         if not incoming_pickings and self.purchase_order_id:
             incoming_pickings = self.purchase_order_id.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming')
@@ -537,6 +662,52 @@ class LcShipmentLine(models.Model):
         string='PI Line',
         ondelete='set null',
     )
+    pi_qty = fields.Float(
+        string='PI Qty',
+        related='pi_line_id.product_qty',
+        readonly=True,
+        digits='Product Unit',
+    )
+    pi_price_unit = fields.Float(
+        string='PI Unit Cost',
+        related='pi_line_id.price_unit',
+        readonly=True,
+        digits='Product Price',
+    )
+    pl_qty = fields.Float(
+        string='PL Qty',
+        digits='Product Unit',
+        default=0.0,
+        help='Quantity as per Packing List (leave 0 if not yet entered).',
+    )
+    bl_qty = fields.Float(
+        string='BL Qty',
+        digits='Product Unit',
+        default=0.0,
+        help='Quantity as per Bill of Lading / AWB (leave 0 if not yet entered).',
+    )
+    qty_variance_ci_pl = fields.Float(
+        string='CI vs PL Diff',
+        compute='_compute_line_mismatch',
+        store=True,
+        digits='Product Unit',
+    )
+    price_variance_pi_ci = fields.Float(
+        string='Unit Cost Diff',
+        compute='_compute_line_mismatch',
+        store=True,
+        digits='Product Price',
+    )
+    has_mismatch = fields.Boolean(
+        string='Mismatch',
+        compute='_compute_line_mismatch',
+        store=True,
+    )
+    mismatch_summary = fields.Char(
+        string='Mismatch Details',
+        compute='_compute_line_mismatch',
+        store=True,
+    )
 
     # Warehouse Receiving & Shortage / Damage tracking
     received_qty = fields.Float(
@@ -563,3 +734,27 @@ class LcShipmentLine(models.Model):
     def _compute_short_qty(self):
         for line in self:
             line.short_qty = max(line.product_qty - (line.received_qty + line.damaged_qty), 0.0)
+
+    @api.depends('product_qty', 'price_unit', 'pl_qty', 'bl_qty', 'pi_line_id', 'pi_qty', 'pi_price_unit')
+    def _compute_line_mismatch(self):
+        for line in self:
+            issues = []
+            ci_pl_diff = 0.0
+            price_diff = 0.0
+
+            if line.pl_qty and float_compare(line.product_qty, line.pl_qty, precision_digits=2) != 0:
+                ci_pl_diff = line.product_qty - line.pl_qty
+                issues.append(f'CI vs PL Qty: {ci_pl_diff:+.2f}')
+
+            if line.bl_qty and float_compare(line.product_qty, line.bl_qty, precision_digits=2) != 0:
+                bl_diff = line.product_qty - line.bl_qty
+                issues.append(f'CI vs BL Qty: {bl_diff:+.2f}')
+
+            if line.pi_line_id and float_compare(line.price_unit, line.pi_price_unit, precision_digits=4) != 0:
+                price_diff = line.price_unit - line.pi_price_unit
+                issues.append(f'Unit Cost vs PI: {price_diff:+.2f}')
+
+            line.qty_variance_ci_pl = ci_pl_diff
+            line.price_variance_pi_ci = price_diff
+            line.has_mismatch = bool(issues)
+            line.mismatch_summary = ' | '.join(issues) if issues else False

@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 
 
 class AccountMove(models.Model):
@@ -57,3 +57,19 @@ class AccountMoveLine(models.Model):
         string='Import Cost Category',
         readonly=True,
     )
+
+
+class AccountAccount(models.Model):
+    _inherit = 'account.account'
+
+    def action_view_lc_account_ledger(self):
+        """Open posted Journal Items (Ledger) for this account."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Ledger: %s %s') % (self.code or '', self.name),
+            'res_model': 'account.move.line',
+            'view_mode': 'list,form',
+            'domain': [('account_id', '=', self.id), ('parent_state', '=', 'posted')],
+            'context': {'default_account_id': self.id},
+        }
