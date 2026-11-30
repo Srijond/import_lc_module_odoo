@@ -526,9 +526,32 @@ class LcShipment(models.Model):
         self._check_mismatch_policy()
         self.write({'state': 'cleared'})
 
+    def _sync_received_qty_from_pickings(self, overwrite=False):
+        """Sync line received_qty from net validated warehouse pickings (incoming minus returns)."""
+        for rec in self:
+            done_pickings = rec.picking_ids.filtered(lambda p: p.state == 'done')
+            if not done_pickings and rec.purchase_order_id:
+                done_pickings = rec.purchase_order_id.picking_ids.filtered(lambda p: p.state == 'done')
+            if not done_pickings:
+                continue
+            qty_by_product = {}
+            for move in done_pickings.mapped('move_ids').filtered(lambda m: m.state == 'done'):
+                sign = 1.0 if move.picking_type_id.code == 'incoming' else -1.0
+                qty_by_product[move.product_id.id] = qty_by_product.get(move.product_id.id, 0.0) + sign * move.quantity
+            for line in rec.line_ids:
+                if overwrite or not line.received_qty:
+                    net_qty = max(qty_by_product.get(line.product_id.id, 0.0), 0.0)
+                    if net_qty:
+                        line.received_qty = net_qty
+
+    def action_sync_received_qty(self):
+        self._sync_received_qty_from_pickings(overwrite=True)
+        return True
+
     def action_mark_received(self):
         self._ensure_state(('arrived', 'cleared'), _('mark as Goods Received'))
         self._check_mismatch_policy()
+        self._sync_received_qty_from_pickings(overwrite=False)
         self.write({'state': 'received'})
 
     def action_create_customs_clearance(self):
@@ -610,9 +633,17 @@ class LcShipment(models.Model):
         """Helper to create a draft Landed Cost record pre-linked to picking and shipment."""
         self.ensure_one()
         self._check_mismatch_policy()
-        incoming_pickings = self.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming')
+        incoming_pickings = self.picking_ids.filtered(
+            lambda p: p.picking_type_code == 'incoming'
+            and p.state == 'done'
+            and not p.return_ids.filtered(lambda r: r.state == 'done')
+        )
         if not incoming_pickings and self.purchase_order_id:
-            incoming_pickings = self.purchase_order_id.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming')
+            incoming_pickings = self.purchase_order_id.picking_ids.filtered(
+                lambda p: p.picking_type_code == 'incoming'
+                and p.state == 'done'
+                and not p.return_ids.filtered(lambda r: r.state == 'done')
+            )
 
         cost_vals = {
             'lc_id': self.lc_id.id,

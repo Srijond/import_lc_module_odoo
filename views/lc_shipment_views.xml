@@ -42,6 +42,7 @@
                     <button name="action_create_landed_cost" string="Create Landed Cost" type="object" class="btn-primary" invisible="state not in ('arrived', 'cleared', 'received')"/>
                     <button name="action_mark_cleared" string="Customs Cleared" type="object" class="btn-secondary" invisible="state != 'arrived'"/>
                     <button name="action_mark_received" string="Goods Received" type="object" class="btn-success" invisible="state not in ('arrived', 'cleared')"/>
+                    <button name="action_sync_received_qty" string="Sync Received Qty" type="object" class="btn-secondary" invisible="picking_count == 0 or state == 'cancelled'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'booked', 'in_transit')"/>
                     <button name="action_reset_draft" string="Reset to Draft" type="object" invisible="state != 'cancelled'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,booked,in_transit,arrived,cleared,received"/>
@@ -112,21 +113,21 @@
                     </group>
                     <notebook>
                         <page string="Shipped Goods &amp; Discrepancy" name="lines">
-                            <field name="line_ids" readonly="state in ('received', 'cancelled')">
+                            <field name="line_ids" readonly="state == 'cancelled'">
                                 <list editable="bottom" decoration-danger="has_mismatch">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="product_id"/>
+                                    <field name="product_id" readonly="parent.state == 'received'"/>
                                     <field name="name" optional="hide"/>
-                                    <field name="uom_id"/>
+                                    <field name="uom_id" readonly="parent.state == 'received'"/>
                                     <field name="pi_qty" optional="show"/>
-                                    <field name="product_qty" string="CI / Shipped Qty"/>
+                                    <field name="product_qty" string="CI / Shipped Qty" readonly="parent.state == 'received'"/>
                                     <field name="pl_qty" optional="show"/>
                                     <field name="bl_qty" optional="show"/>
                                     <field name="received_qty"/>
                                     <field name="damaged_qty"/>
                                     <field name="short_qty"/>
                                     <field name="pi_price_unit" optional="show"/>
-                                    <field name="price_unit" string="CI Unit Cost"/>
+                                    <field name="price_unit" string="CI Unit Cost" readonly="parent.state == 'received'"/>
                                     <field name="price_subtotal"/>
                                     <field name="has_mismatch" column_invisible="1"/>
                                     <field name="mismatch_summary" optional="show"/>

@@ -48,6 +48,34 @@ class AccountMove(models.Model):
                 if pos and pos.lc_ids:
                     move.lc_id = pos.lc_ids[:1]
 
+    def button_create_landed_costs(self):
+        """Preserve the Vendor Bill line's account_id (e.g. LC Clearing Account) and link LC/Shipment."""
+        action = super().button_create_landed_costs()
+        landed_cost_id = action.get('res_id')
+        if landed_cost_id and (self.lc_id or self.lc_shipment_id):
+            landed_cost = self.env['stock.landed.cost'].browse(landed_cost_id)
+            bill_lines = self.line_ids.filtered(lambda line: line.is_landed_costs_line)
+            for lc_line, bill_line in zip(landed_cost.cost_lines, bill_lines):
+                if bill_line.account_id:
+                    lc_line.account_id = bill_line.account_id
+            vals = {}
+            if self.lc_id:
+                vals['lc_id'] = self.lc_id.id
+            if self.lc_shipment_id:
+                vals['lc_shipment_id'] = self.lc_shipment_id.id
+                if self.lc_shipment_id.customs_clearance_ids:
+                    vals['customs_clearance_id'] = self.lc_shipment_id.customs_clearance_ids[:1].id
+                active_pickings = self.lc_shipment_id.picking_ids.filtered(
+                    lambda p: p.state == 'done'
+                    and p.picking_type_code == 'incoming'
+                    and not p.return_ids.filtered(lambda r: r.state == 'done')
+                )
+                if active_pickings:
+                    vals['picking_ids'] = [(6, 0, active_pickings.ids)]
+            if vals:
+                landed_cost.write(vals)
+        return action
+
 
 class AccountMoveLine(models.Model):
     _inherit = 'account.move.line'
@@ -57,6 +85,19 @@ class AccountMoveLine(models.Model):
         string='Import Cost Category',
         readonly=True,
     )
+
+    @api.onchange('product_id')
+    def _onchange_product_lc_clearing_account(self):
+        for line in self:
+            move = line.move_id
+            if (
+                line.product_id
+                and line.product_id.landed_cost_ok
+                and move.move_type in ('in_invoice', 'in_refund')
+                and (move.lc_id or move.lc_shipment_id)
+                and move.company_id.lc_clearing_account_id
+            ):
+                line.account_id = move.company_id.lc_clearing_account_id
 
 
 class AccountAccount(models.Model):
