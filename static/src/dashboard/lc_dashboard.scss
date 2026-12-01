@@ -82,4 +82,14 @@
             background-color: rgba($o-brand-primary, 0.03);
         }
     }
+
+    .o_lc_chart_box {
+        position: relative;
+        height: 265px;
+        width: 100%;
+    }
+
+    .o_lc_chart_empty {
+        height: 265px;
+    }
 }

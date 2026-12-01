@@ -153,6 +153,89 @@
                     </div>
                 </div>
 
+                <!-- 4 Native Chart.js Executive Analytics -->
+                <div class="row g-3 mb-4">
+                    <!-- 1. Landed Cost & FX Build-up Waterfall -->
+                    <div class="col-12 col-xl-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h5 class="mb-0 fw-bold">Landed Cost &amp; FX Build-up</h5>
+                                    <div class="small text-muted">Supplier value + Duties + Freight/C&amp;F + Bank &amp; FX</div>
+                                </div>
+                                <span class="badge text-bg-light border fw-semibold"
+                                      t-out="this.formatMoney(this.state.data.charts.waterfall.total)"/>
+                            </div>
+                            <div class="card-body">
+                                <div class="o_lc_chart_box">
+                                    <canvas t-ref="this.waterfallChart.ref"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Bank-wise LC Exposure, Margin & LTR Loan -->
+                    <div class="col-12 col-xl-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h5 class="mb-0 fw-bold">Bank Exposure, Margin &amp; LTR Loan</h5>
+                                    <div class="small text-muted">Click any bank bar to inspect its LCs</div>
+                                </div>
+                                <span class="badge text-bg-primary">Banking</span>
+                            </div>
+                            <div class="card-body">
+                                <div t-if="this.state.data.charts.bank_exposure.labels.length" class="o_lc_chart_box">
+                                    <canvas t-ref="this.bankChart.ref"/>
+                                </div>
+                                <div t-else="" class="o_lc_chart_empty d-flex align-items-center justify-content-center text-muted small">
+                                    No LC bank data yet.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Monthly Import LC vs Landed Shipments Trend -->
+                    <div class="col-12 col-xl-7">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h5 class="mb-0 fw-bold">6-Month LC Volume vs Landed Shipments</h5>
+                                    <div class="small text-muted">Monthly LC openings compared against landed cargo value</div>
+                                </div>
+                                <span class="badge text-bg-info">6M Trend</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="o_lc_chart_box">
+                                    <canvas t-ref="this.trendChart.ref"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Customs Duty (Cost) vs Recoverable VAT & AIT -->
+                    <div class="col-12 col-xl-5">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h5 class="mb-0 fw-bold">Customs Cost vs Recoverable VAT/AIT</h5>
+                                    <div class="small text-muted">Inventory cost duty vs recoverable tax assets</div>
+                                </div>
+                                <span class="badge text-bg-warning"
+                                      t-out="this.formatMoney(this.state.data.charts.customs_split.total)"/>
+                            </div>
+                            <div class="card-body">
+                                <div t-if="this.state.data.charts.customs_split.total > 0" class="o_lc_chart_box">
+                                    <canvas t-ref="this.customsChart.ref"/>
+                                </div>
+                                <div t-else="" class="o_lc_chart_empty d-flex align-items-center justify-content-center text-muted small">
+                                    No assessed customs duties yet.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Main Tables: Active LCs & Live Shipments -->
                 <div class="row g-3 mb-4">
                     <!-- Active LCs Table -->

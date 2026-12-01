@@ -113,8 +113,16 @@ This document serves as the single source of truth for **business context, archi
 - **What Changed:** Added `settled_fcy_amount` and computed `is_fully_settled` on `lc.application`, defaulted wizard `lc_fcy_amount` to remaining unsettled FCY, updated `settled_fcy_amount` on settlement confirmation, and hid `Settle LC / LTR & FX` once `is_fully_settled` is `True`.
 - **Files:** `models/lc_application.py`, `models/lc_settlement_wizard.py`, `views/lc_application_views.xml`.
 
-### `HEAD` — 2026-11-30
+### `2db4890` — 2026-11-30
 **Title:** `docs(lc_flow): add progress.md with full product context, architecture decisions, and commit history`
 - **Why:** Maintain complete product, business, and engineering context inside the repository so every past and future change has a documented rationale (`Why` + `What`).
 - **What Changed:** Created `progress.md` covering the end-to-end Bangladesh import flow, technical/accounting design choices, and detailed rationale for all commits from initial MVP through end-to-end verification.
 - **Files:** `progress.md`.
+
+### `Latest` — 2026-12-01
+**Title:** `feat(dashboard): add 4 native Odoo Chart.js executive analytics charts to LC Command Center`
+- **Why:** The Import & LC Command Center dashboard only displayed KPI tiles, tables, and static progress bars without visual BI charts for landed cost build-up, bank financing exposure, 6-month volume trends, or customs tax recovery splits.
+- **What Changed:**
+  - Added `_get_charts_data()` in `models/lc_dashboard.py` computing live datasets for: (1) Landed Cost & FX Waterfall (`[start, end]` floating bars), (2) Bank-wise LC Exposure, Margin Locked & LTR Loan grouped bars, (3) 6-Month LC Volume vs Landed Shipments mixed bar+line trend, and (4) Customs Non-Recoverable Duty vs Recoverable VAT & AIT doughnut split.
+  - Integrated Odoo 20's native `useChart` (`@web/core/utils/chart_hook` / `Chart.js v4.5.0`) in `lc_dashboard.js`, `lc_dashboard.xml`, and `lc_dashboard.scss` with interactive click-to-drilldown and zero external JS dependencies.
+- **Files:** `models/lc_dashboard.py`, `static/src/dashboard/lc_dashboard.js`, `static/src/dashboard/lc_dashboard.xml`, `static/src/dashboard/lc_dashboard.scss`, `progress.md`.

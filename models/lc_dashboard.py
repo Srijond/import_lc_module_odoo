@@ -25,6 +25,7 @@ class LcDashboard(models.AbstractModel):
             'pipeline': self._get_pipeline_stages(company_ids),
             'documents': self._get_document_readiness(company_ids),
             'cost_breakdown': self._get_cost_breakdown(company_ids),
+            'charts': self._get_charts_data(company_ids, today),
             'active_lcs': self._get_active_lcs(company_ids, today),
             'live_shipments': self._get_live_shipments(company_ids),
         }
@@ -362,3 +363,142 @@ class LcDashboard(models.AbstractModel):
                 'state_label': state_labels.get(shp.state, shp.state),
             })
         return rows
+
+    def _get_charts_data(self, company_ids, today):
+        """Aggregate datasets for the 4 native Chart.js BI visualizations."""
+        lcs = self.env['lc.application'].search([
+            ('company_id', 'in', company_ids),
+            ('state', '!=', 'cancelled'),
+        ])
+        shipments = self.env['lc.shipment'].search([
+            ('company_id', 'in', company_ids),
+            ('state', '!=', 'cancelled'),
+        ])
+        clearances = self.env['lc.customs.clearance'].search([
+            ('company_id', 'in', company_ids),
+            ('state', '!=', 'cancelled'),
+        ])
+
+        # 1. Waterfall: Landed Cost & FX Build-up
+        fob_val = sum(shipments.mapped('amount_total_company')) or sum(lcs.mapped('lc_amount_company'))
+        duty = sum(shipments.mapped('cost_customs_duty'))
+        freight_ins = sum(shipments.mapped('cost_freight')) + sum(shipments.mapped('cost_insurance'))
+        cnf_other = sum(shipments.mapped('cost_cnf')) + sum(shipments.mapped('cost_other'))
+        bank_charges = sum(lcs.mapped('bank_charges_amount'))
+        fx_diff = sum(lcs.mapped('recorded_fx_diff'))
+
+        steps = [
+            ('Supplier Value', fob_val),
+            ('Customs Duty', duty),
+            ('Freight & Ins.', freight_ins),
+            ('C&F & Port', cnf_other),
+            ('Bank Charges', bank_charges),
+            ('FX Loss/(Gain)', fx_diff),
+        ]
+        wf_labels = []
+        wf_ranges = []
+        wf_deltas = []
+        wf_colors = []
+        running = 0.0
+        for label, delta in steps:
+            start = running
+            end = running + delta
+            wf_labels.append(label)
+            wf_ranges.append([round(min(start, end), 2), round(max(start, end), 2)])
+            wf_deltas.append(round(delta, 2))
+            if label == 'Supplier Value':
+                wf_colors.append('#0F4C81')
+            elif delta < 0:
+                wf_colors.append('#10B981')
+            else:
+                wf_colors.append('#0D9488' if label in ('Freight & Ins.', 'C&F & Port') else '#F59E0B')
+            running = end
+
+        wf_labels.append('Total Cost')
+        wf_ranges.append([0.0, round(max(running, 0.0), 2)])
+        wf_deltas.append(round(running, 2))
+        wf_colors.append('#1E293B')
+
+        # 2. Bank-wise Exposure, Margin Locked & LTR Loan
+        bank_map = {}
+        for lc in lcs:
+            bank_id = lc.issuing_bank_id.id or 0
+            bank_name = lc.issuing_bank_id.name or 'Unassigned Bank'
+            entry = bank_map.setdefault(bank_id, {
+                'bank_id': bank_id,
+                'label': bank_name,
+                'lc_volume': 0.0,
+                'margin_locked': 0.0,
+                'ltr_loan': 0.0,
+            })
+            entry['lc_volume'] += lc.lc_amount_company or 0.0
+            entry['margin_locked'] += max((lc.actual_margin_paid or 0.0) - (lc.margin_refund_amount or 0.0), 0.0)
+            entry['ltr_loan'] += lc.ltr_loan_amount or 0.0
+
+        sorted_banks = sorted(bank_map.values(), key=lambda b: b['lc_volume'], reverse=True)[:6]
+
+        # 3. Monthly Import LC Volume vs Landed Shipments (Last 6 Months)
+        months = []
+        y, m = today.year, today.month
+        for _ in range(6):
+            months.append((y, m))
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        months.reverse()
+        month_names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        month_keys = [f'{yr:04d}-{mo:02d}' for yr, mo in months]
+        month_labels = [f"{month_names[mo - 1]} '{str(yr)[2:]}" for yr, mo in months]
+
+        lc_by_month = {k: 0.0 for k in month_keys}
+        for lc in lcs:
+            dt = lc.issue_date or lc.application_date
+            if dt:
+                key = f'{dt.year:04d}-{dt.month:02d}'
+                if key in lc_by_month:
+                    lc_by_month[key] += lc.lc_amount_company or 0.0
+
+        shp_by_month = {k: 0.0 for k in month_keys}
+        for shp in shipments:
+            dt = shp.actual_arrival_date or shp.shipment_date or shp.eta
+            if dt:
+                key = f'{dt.year:04d}-{dt.month:02d}'
+                if key in shp_by_month:
+                    shp_by_month[key] += shp.total_landed_cost_bdt or 0.0
+
+        # 4. Customs Duty (Cost) vs Recoverable VAT & AIT (Asset)
+        non_rec_duty = sum(clearances.mapped('non_recoverable_duty_amount'))
+        rec_vat = sum(clearances.mapped('recoverable_vat_amount'))
+        rec_ait = sum(clearances.mapped('recoverable_ait_amount'))
+
+        return {
+            'waterfall': {
+                'labels': wf_labels,
+                'ranges': wf_ranges,
+                'deltas': wf_deltas,
+                'colors': wf_colors,
+                'total': round(running, 2),
+            },
+            'bank_exposure': {
+                'bank_ids': [b['bank_id'] for b in sorted_banks],
+                'labels': [b['label'] for b in sorted_banks],
+                'lc_volume': [round(b['lc_volume'], 2) for b in sorted_banks],
+                'margin_locked': [round(b['margin_locked'], 2) for b in sorted_banks],
+                'ltr_loan': [round(b['ltr_loan'], 2) for b in sorted_banks],
+            },
+            'monthly_trend': {
+                'labels': month_labels,
+                'lc_volume': [round(lc_by_month[k], 2) for k in month_keys],
+                'landed_shipments': [round(shp_by_month[k], 2) for k in month_keys],
+            },
+            'customs_split': {
+                'labels': [
+                    'Customs Duty (CD/RD/SD — Cost)',
+                    'Input VAT (Recoverable Asset)',
+                    'Advance Income Tax / AIT (Asset)',
+                ],
+                'values': [round(non_rec_duty, 2), round(rec_vat, 2), round(rec_ait, 2)],
+                'total': round(non_rec_duty + rec_vat + rec_ait, 2),
+            },
+        }
