@@ -244,11 +244,11 @@
                             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
                                 <div>
                                     <h5 class="mb-0 fw-bold">Active LCs &amp; Expiry Watch</h5>
-                                    <div class="small text-muted">Ordered by nearest expiry date</div>
+                                    <div class="small text-muted">Latest 3 open LCs</div>
                                 </div>
                                 <button type="button" class="btn btn-sm btn-link text-decoration-none"
                                         t-on-click="() => this.openList('lc.application', 'Letters of Credit')">
-                                    View All →
+                                    View All<t t-if="this.state.data.active_lc_total"> (<t t-out="this.state.data.active_lc_total"/>)</t> →
                                 </button>
                             </div>
                             <div class="card-body p-0">
@@ -320,11 +320,11 @@
                             <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
                                 <div>
                                     <h5 class="mb-0 fw-bold">Shipments &amp; Customs Status</h5>
-                                    <div class="small text-muted">Logistics, Bill of Entry &amp; Landed Cost (BDT)</div>
+                                    <div class="small text-muted">Latest 3 · Logistics, Bill of Entry &amp; Landed Cost (BDT)</div>
                                 </div>
                                 <button type="button" class="btn btn-sm btn-link text-decoration-none"
                                         t-on-click="() => this.openList('lc.shipment', 'Import Shipments')">
-                                    View All →
+                                    View All<t t-if="this.state.data.shipment_total"> (<t t-out="this.state.data.shipment_total"/>)</t> →
                                 </button>
                             </div>
                             <div class="card-body p-0">

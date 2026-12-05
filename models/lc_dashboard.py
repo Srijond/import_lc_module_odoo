@@ -27,7 +27,9 @@ class LcDashboard(models.AbstractModel):
             'cost_breakdown': self._get_cost_breakdown(company_ids),
             'charts': self._get_charts_data(company_ids, today),
             'active_lcs': self._get_active_lcs(company_ids, today),
+            'active_lc_total': self.env['lc.application'].search_count([('company_id', 'in', company_ids)]),
             'live_shipments': self._get_live_shipments(company_ids),
+            'shipment_total': self.env['lc.shipment'].search_count([('company_id', 'in', company_ids)]),
         }
 
     def _get_kpi_summary(self, company_ids, today):
@@ -286,8 +288,8 @@ class LcDashboard(models.AbstractModel):
                 ('company_id', 'in', company_ids),
                 ('state', 'not in', ('closed', 'cancelled')),
             ],
-            order='expiry_date asc, id desc',
-            limit=8,
+            order='id desc',
+            limit=3,
         )
         state_labels = dict(lcs._fields['state'].selection)
         rows = []
@@ -339,8 +341,8 @@ class LcDashboard(models.AbstractModel):
                 ('company_id', 'in', company_ids),
                 ('state', '!=', 'cancelled'),
             ],
-            order='eta asc, id desc',
-            limit=8,
+            order='id desc',
+            limit=3,
         )
         state_labels = dict(shipments._fields['state'].selection)
         rows = []
