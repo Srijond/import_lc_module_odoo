@@ -119,10 +119,26 @@ This document serves as the single source of truth for **business context, archi
 - **What Changed:** Created `progress.md` covering the end-to-end Bangladesh import flow, technical/accounting design choices, and detailed rationale for all commits from initial MVP through end-to-end verification.
 - **Files:** `progress.md`.
 
-### `Latest` — 2026-12-01
+### `4ab3cc2` — 2026-12-01
 **Title:** `feat(dashboard): add 4 native Odoo Chart.js executive analytics charts to LC Command Center`
 - **Why:** The Import & LC Command Center dashboard only displayed KPI tiles, tables, and static progress bars without visual BI charts for landed cost build-up, bank financing exposure, 6-month volume trends, or customs tax recovery splits.
 - **What Changed:**
   - Added `_get_charts_data()` in `models/lc_dashboard.py` computing live datasets for: (1) Landed Cost & FX Waterfall (`[start, end]` floating bars), (2) Bank-wise LC Exposure, Margin Locked & LTR Loan grouped bars, (3) 6-Month LC Volume vs Landed Shipments mixed bar+line trend, and (4) Customs Non-Recoverable Duty vs Recoverable VAT & AIT doughnut split.
   - Integrated Odoo 20's native `useChart` (`@web/core/utils/chart_hook` / `Chart.js v4.5.0`) in `lc_dashboard.js`, `lc_dashboard.xml`, and `lc_dashboard.scss` with interactive click-to-drilldown and zero external JS dependencies.
 - **Files:** `models/lc_dashboard.py`, `static/src/dashboard/lc_dashboard.js`, `static/src/dashboard/lc_dashboard.xml`, `static/src/dashboard/lc_dashboard.scss`, `progress.md`.
+
+### `Commit 1 (Dashboard)` — 2026-12-05
+**Title:** `feat(dashboard): show latest 3 Active LCs & Shipments with View All total counts`
+- **Why:** Showing up to 8 rows in both Dashboard summary tables made the Command Center unnecessarily tall once more LCs and Shipments were created; management wanted to see only the latest 3 records on the dashboard and open the full list via `View All`.
+- **What Changed:**
+  - Changed `_get_active_lcs()` and `_get_live_shipments()` in `models/lc_dashboard.py` from `limit=8` to `order='id desc', limit=3`.
+  - Added `active_lc_total` and `shipment_total` counts in `get_dashboard_data()` and displayed them on the `View All (N) →` links with updated subtitles in `static/src/dashboard/lc_dashboard.xml`.
+- **Files:** `models/lc_dashboard.py`, `static/src/dashboard/lc_dashboard.xml`.
+
+### `Latest (Receipts & Valuation)` — 2026-12-05
+**Title:** `feat(stock_picking): auto-populate receipt lines from Shipment onchange and value moves from Shipment price`
+- **Why:** Selecting an `Import Shipment` on a manual draft receipt (`Inventory -> Receipts`) filled `lc_id` but left `Operations` lines empty, and validating a non-PO shipment receipt in Odoo 20 left `stock.move.value = 0.0` and product `AVCO` cost (`standard_price`) stuck at `0.00`.
+- **What Changed:**
+  - Added `StockPicking._onchange_lc_shipment_id()` in `models/stock_picking.py` to auto-fill `lc_id`, `partner_id`, `origin`, and unreceived product lines (`move_ids`) when `move_ids` is empty on a draft receipt (preserving PO-generated moves when present).
+  - Extended `StockMove._get_value_from_quotation()` to value non-PO incoming LC Shipment receipts from the shipment line's FCY price converted into company currency (BDT) at the shipment date, updating product AVCO cost on receipt validation.
+- **Files:** `models/stock_picking.py`, `progress.md`.
