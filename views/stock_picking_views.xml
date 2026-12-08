@@ -11,4 +11,19 @@
             </field>
         </field>
     </record>
+
+    <record id="view_picking_list_inherit_lc_flow" model="ir.ui.view">
+        <field name="name">stock.picking.list.inherit.lc.flow</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="create_date" string="Entry Date" widget="date" optional="show"/>
+            </field>
+            <xpath expr="//field[@name='date_done']" position="attributes">
+                <attribute name="optional">show</attribute>
+                <attribute name="widget">date</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

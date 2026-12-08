@@ -39,6 +39,7 @@
                     <button name="action_mark_in_transit" string="Mark In Transit" type="object" class="btn-primary" invisible="state not in ('draft', 'booked')"/>
                     <button name="action_mark_arrived" string="Arrived at Port" type="object" class="btn-primary" invisible="state != 'in_transit'"/>
                     <button name="action_create_customs_clearance" string="Customs Clearance" type="object" class="btn-primary" invisible="state not in ('in_transit', 'arrived') or customs_clearance_count &gt; 0"/>
+                    <button name="action_create_vendor_bill" string="Create Vendor Bill" type="object" class="btn-secondary" invisible="state not in ('in_transit', 'arrived', 'cleared', 'received')"/>
                     <button name="action_create_landed_cost" string="Create Landed Cost" type="object" class="btn-primary" invisible="state not in ('arrived', 'cleared', 'received')"/>
                     <button name="action_mark_cleared" string="Customs Cleared" type="object" class="btn-secondary" invisible="state != 'arrived'"/>
                     <button name="action_mark_received" string="Goods Received" type="object" class="btn-success" invisible="state not in ('arrived', 'cleared')"/>
@@ -55,7 +56,7 @@
                         <button name="action_view_pickings" type="object" class="oe_stat_button" icon="fa-cubes" invisible="picking_count == 0">
                             <field name="picking_count" widget="statinfo" string="Receipts"/>
                         </button>
-                        <button name="action_view_vendor_bills" type="object" class="oe_stat_button" icon="fa-pencil-square-o" invisible="vendor_bill_count == 0">
+                        <button name="action_view_vendor_bills" type="object" class="oe_stat_button" icon="fa-pencil-square-o">
                             <field name="vendor_bill_count" widget="statinfo" string="Vendor Bills"/>
                         </button>
                         <button name="action_view_landed_costs" type="object" class="oe_stat_button" icon="fa-calculator" invisible="landed_cost_count == 0">

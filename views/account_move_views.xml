@@ -5,11 +5,11 @@
         <field name="model">account.move</field>
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
-            <field name="partner_id" position="after">
+            <xpath expr="//group[@id='header_left_group']" position="inside">
                 <field name="lc_id" invisible="move_type not in ('in_invoice', 'in_refund', 'entry')" readonly="state == 'posted'"/>
                 <field name="lc_shipment_id" invisible="move_type not in ('in_invoice', 'in_refund', 'entry')" readonly="state == 'posted'"/>
                 <field name="import_cost_type" invisible="move_type not in ('in_invoice', 'in_refund')" readonly="state == 'posted'"/>
-            </field>
+            </xpath>
             <xpath expr="//field[@name='invoice_line_ids']//list//field[@name='account_id']" position="attributes">
                 <attribute name="groups">account.group_account_readonly,lc_flow.group_lc_manager</attribute>
             </xpath>

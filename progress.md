@@ -127,7 +127,7 @@ This document serves as the single source of truth for **business context, archi
   - Integrated Odoo 20's native `useChart` (`@web/core/utils/chart_hook` / `Chart.js v4.5.0`) in `lc_dashboard.js`, `lc_dashboard.xml`, and `lc_dashboard.scss` with interactive click-to-drilldown and zero external JS dependencies.
 - **Files:** `models/lc_dashboard.py`, `static/src/dashboard/lc_dashboard.js`, `static/src/dashboard/lc_dashboard.xml`, `static/src/dashboard/lc_dashboard.scss`, `progress.md`.
 
-### `Commit 1 (Dashboard)` — 2026-12-05
+### `1e5c9f8` — 2026-12-05
 **Title:** `feat(dashboard): show latest 3 Active LCs & Shipments with View All total counts`
 - **Why:** Showing up to 8 rows in both Dashboard summary tables made the Command Center unnecessarily tall once more LCs and Shipments were created; management wanted to see only the latest 3 records on the dashboard and open the full list via `View All`.
 - **What Changed:**
@@ -135,10 +135,26 @@ This document serves as the single source of truth for **business context, archi
   - Added `active_lc_total` and `shipment_total` counts in `get_dashboard_data()` and displayed them on the `View All (N) →` links with updated subtitles in `static/src/dashboard/lc_dashboard.xml`.
 - **Files:** `models/lc_dashboard.py`, `static/src/dashboard/lc_dashboard.xml`.
 
-### `Latest (Receipts & Valuation)` — 2026-12-05
+### `f2f67c2` — 2026-12-05
 **Title:** `feat(stock_picking): auto-populate receipt lines from Shipment onchange and value moves from Shipment price`
 - **Why:** Selecting an `Import Shipment` on a manual draft receipt (`Inventory -> Receipts`) filled `lc_id` but left `Operations` lines empty, and validating a non-PO shipment receipt in Odoo 20 left `stock.move.value = 0.0` and product `AVCO` cost (`standard_price`) stuck at `0.00`.
 - **What Changed:**
   - Added `StockPicking._onchange_lc_shipment_id()` in `models/stock_picking.py` to auto-fill `lc_id`, `partner_id`, `origin`, and unreceived product lines (`move_ids`) when `move_ids` is empty on a draft receipt (preserving PO-generated moves when present).
   - Extended `StockMove._get_value_from_quotation()` to value non-PO incoming LC Shipment receipts from the shipment line's FCY price converted into company currency (BDT) at the shipment date, updating product AVCO cost on receipt validation.
 - **Files:** `models/stock_picking.py`, `progress.md`.
+
+### `Latest` — 2026-12-09
+**Title:** `feat(lc_flow): add Receipts Entry Date, Shipment Vendor Bill & Landed Cost auto-fill, fix bill labels & duty double-counting`
+- **Why:** Discovered during end-to-end demo entry on `SHP/2026/0012`:
+  1. `/odoo/receipts` hid `Effective Date` and had no `Entry Date` column (`Scheduled Date` disappeared once `Done`).
+  2. Shipment detail page hid the `Vendor Bills` stat button when `0` bills existed and lacked a 1-click `Create Vendor Bill` action.
+  3. On Vendor Bill form, `lc_id`, `lc_shipment_id`, and `import_cost_type` had no left labels because they were injected inside `partner_id`'s `div.o_col`.
+  4. Selecting `Foreign Supplier Commercial Invoice` on a Shipment-linked Vendor Bill required manually re-typing supplier, currency, and product lines.
+  5. Clicking `Create Landed Cost` on a Shipment created an empty draft instead of pulling un-landed posted acquisition bill lines, and `_compute_cost_breakdown()` double-counted Customs Duty when billed alongside a Customs Clearance (B/E) and bucketed mixed bills by header instead of per line.
+- **What Changed:**
+  - Inherited `stock.vpicktree` in `views/stock_picking_views.xml` to display `Entry Date` (`create_date`, `widget="date"`) and `Effective Date` (`date_done`, `widget="date"`).
+  - Added `Create Vendor Bill` header button and always-visible `Vendor Bills` stat button on `lc.shipment` (`models/lc_shipment.py`, `views/lc_shipment_views.xml`) pre-filling `LC` & `Shipment`.
+  - Moved `lc_id`, `lc_shipment_id`, and `import_cost_type` into `header_left_group` on `account.view_move_form` (`views/account_move_views.xml`) so left labels render properly.
+  - Added `_onchange_supplier_shipment_lines()` in `models/account_move.py` to auto-populate Foreign Supplier, Currency, Ref, and Shipment product lines (with cleared taxes) for `supplier` bills.
+  - Updated `action_create_landed_cost()` in `models/lc_shipment.py` to auto-pull un-landed posted acquisition bill lines (`LC Landed Cost Clearing` account) and `vendor_bill_id`, and refactored `_compute_cost_breakdown()` to classify bill lines individually and take `max(billed_duty, clearance_duty)` so Customs Duty is never double-counted.
+- **Files:** `views/stock_picking_views.xml`, `models/lc_shipment.py`, `views/lc_shipment_views.xml`, `models/account_move.py`, `views/account_move_views.xml`, `progress.md`.

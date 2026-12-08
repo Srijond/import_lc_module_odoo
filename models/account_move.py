@@ -1,4 +1,4 @@
-from odoo import _, api, fields, models
+from odoo import Command, _, api, fields, models
 
 
 class AccountMove(models.Model):
@@ -47,6 +47,45 @@ class AccountMove(models.Model):
                 pos = move.invoice_line_ids.purchase_order_id
                 if pos and pos.lc_ids:
                     move.lc_id = pos.lc_ids[:1]
+
+    @api.onchange('import_cost_type', 'lc_shipment_id')
+    def _onchange_supplier_shipment_lines(self):
+        """Auto-fill Foreign Supplier, Currency, Ref, and Shipment product lines for supplier import bills."""
+        for move in self:
+            if (
+                move.move_type != 'in_invoice'
+                or move.state != 'draft'
+                or move.import_cost_type != 'supplier'
+                or not move.lc_shipment_id
+            ):
+                continue
+            shipment = move.lc_shipment_id
+            if shipment.lc_id:
+                move.lc_id = shipment.lc_id
+            if shipment.partner_id:
+                move.partner_id = shipment.partner_id
+            if shipment.currency_id:
+                move.currency_id = shipment.currency_id
+            if not move.ref:
+                move.ref = shipment.bl_awb_number or shipment.name
+
+            if move.invoice_line_ids or not shipment.line_ids:
+                continue
+
+            line_cmds = []
+            for line in shipment.line_ids:
+                if not line.product_id:
+                    continue
+                line_cmds.append(Command.create({
+                    'product_id': line.product_id.id,
+                    'name': line.name or line.product_id.display_name,
+                    'quantity': line.product_qty or 1.0,
+                    'product_uom_id': line.uom_id.id or line.product_id.uom_id.id,
+                    'price_unit': line.price_unit or 0.0,
+                    'tax_ids': [Command.clear()],
+                }))
+            if line_cmds:
+                move.invoice_line_ids = line_cmds
 
     def button_create_landed_costs(self):
         """Preserve the Vendor Bill line's account_id (e.g. LC Clearing Account) and link LC/Shipment."""

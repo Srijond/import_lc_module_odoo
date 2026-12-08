@@ -323,30 +323,87 @@ class LcShipment(models.Model):
             rec.vendor_bill_count = len(rec.vendor_bill_ids.filtered(lambda b: b.state != 'cancel'))
             rec.landed_cost_count = len(rec.landed_cost_ids.filtered(lambda l: l.state != 'cancel'))
 
-    @api.depends('vendor_bill_ids.state', 'vendor_bill_ids.amount_total_signed', 'vendor_bill_ids.import_cost_type', 'customs_clearance_ids.total_duty_amount', 'customs_clearance_ids.state', 'amount_total_company', 'total_qty')
+    def _classify_bill_line_cost(self, bill, line):
+        label = f'{line.product_id.name or ""} {line.name or ""}'.lower()
+        if any(k in label for k in ('duty', 'customs')):
+            return 'duty'
+        if 'freight' in label:
+            return 'freight'
+        if 'insurance' in label:
+            return 'insurance'
+        if 'c&f' in label or 'cnf' in label:
+            return 'cnf'
+        return bill.import_cost_type or 'other'
+
+    @api.depends(
+        'vendor_bill_ids.state',
+        'vendor_bill_ids.amount_total_signed',
+        'vendor_bill_ids.import_cost_type',
+        'vendor_bill_ids.invoice_line_ids.balance',
+        'vendor_bill_ids.invoice_line_ids.price_subtotal',
+        'vendor_bill_ids.invoice_line_ids.product_id',
+        'customs_clearance_ids.total_duty_amount',
+        'customs_clearance_ids.duty_line_ids.amount',
+        'customs_clearance_ids.duty_line_ids.is_recoverable',
+        'customs_clearance_ids.state',
+        'amount_total_company',
+        'total_qty',
+        'total_received_qty',
+    )
     def _compute_cost_breakdown(self):
         for rec in self:
             freight = 0.0
             insurance = 0.0
             cnf = 0.0
+            billed_duty = 0.0
             other = 0.0
 
-            valid_bills = rec.vendor_bill_ids.filtered(lambda b: b.state != 'cancel')
+            valid_bills = rec.vendor_bill_ids.filtered(
+                lambda b: b.state != 'cancel' and b.import_cost_type != 'supplier'
+            )
             for bill in valid_bills:
-                amount_company = abs(bill.amount_total_signed or 0.0)
-                if bill.import_cost_type == 'freight':
-                    freight += amount_company
-                elif bill.import_cost_type == 'insurance':
-                    insurance += amount_company
-                elif bill.import_cost_type == 'cnf':
-                    cnf += amount_company
-                elif bill.import_cost_type in ('duty', 'other'):
-                    other += amount_company
+                prod_lines = bill.invoice_line_ids.filtered(lambda l: l.display_type == 'product')
+                if prod_lines:
+                    bill_date = bill.invoice_date or bill.date or fields.Date.context_today(rec)
+                    for line in prod_lines:
+                        if line.balance:
+                            line_bdt = abs(line.balance)
+                        else:
+                            line_bdt = bill.currency_id._convert(
+                                abs(line.price_subtotal or 0.0),
+                                bill.company_currency_id,
+                                bill.company_id,
+                                bill_date,
+                            )
+                        bucket = rec._classify_bill_line_cost(bill, line)
+                        if bucket == 'freight':
+                            freight += line_bdt
+                        elif bucket == 'insurance':
+                            insurance += line_bdt
+                        elif bucket == 'cnf':
+                            cnf += line_bdt
+                        elif bucket == 'duty':
+                            billed_duty += line_bdt
+                        else:
+                            other += line_bdt
+                else:
+                    amount_company = abs(bill.amount_total_signed or 0.0)
+                    if bill.import_cost_type == 'freight':
+                        freight += amount_company
+                    elif bill.import_cost_type == 'insurance':
+                        insurance += amount_company
+                    elif bill.import_cost_type == 'cnf':
+                        cnf += amount_company
+                    elif bill.import_cost_type == 'duty':
+                        billed_duty += amount_company
+                    else:
+                        other += amount_company
 
-            # Customs non-recoverable duty
-            duty_total = 0.0
+            # Customs non-recoverable duty (avoid double-counting when also billed on a Vendor Bill)
+            clearance_duty = 0.0
             for clearance in rec.customs_clearance_ids.filtered(lambda c: c.state not in ('draft', 'cancelled')):
-                duty_total += sum(clearance.duty_line_ids.filtered(lambda l: not l.is_recoverable).mapped('amount'))
+                clearance_duty += sum(clearance.duty_line_ids.filtered(lambda l: not l.is_recoverable).mapped('amount'))
+            duty_total = max(billed_duty, clearance_duty)
 
             rec.cost_freight = freight
             rec.cost_insurance = insurance
@@ -600,8 +657,25 @@ class LcShipment(models.Model):
             'context': {'default_lc_shipment_id': self.id, 'default_lc_id': self.lc_id.id},
         }
 
+    def action_create_vendor_bill(self):
+        """Open a new Vendor Bill form pre-linked to this Shipment and its Letter of Credit."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('New Vendor Bill'),
+            'res_model': 'account.move',
+            'view_mode': 'form',
+            'context': {
+                'default_move_type': 'in_invoice',
+                'default_lc_id': self.lc_id.id,
+                'default_lc_shipment_id': self.id,
+            },
+        }
+
     def action_view_vendor_bills(self):
         self.ensure_one()
+        if not self.vendor_bill_count:
+            return self.action_create_vendor_bill()
         return {
             'type': 'ir.actions.act_window',
             'name': _('Vendor Bills'),
@@ -645,6 +719,40 @@ class LcShipment(models.Model):
                 and not p.return_ids.filtered(lambda r: r.state == 'done')
             )
 
+        # Auto-pull un-landed posted acquisition Vendor Bill lines (Freight, Insurance, C&F, Duty)
+        done_bill_ids = set(
+            self.landed_cost_ids.filtered(lambda lc_c: lc_c.state == 'done' and lc_c.vendor_bill_id)
+            .mapped('vendor_bill_id')
+            .ids
+        )
+        unlanded_bills = self.vendor_bill_ids.filtered(
+            lambda b: b.state == 'posted'
+            and b.move_type == 'in_invoice'
+            and b.import_cost_type != 'supplier'
+            and b.id not in done_bill_ids
+            and b.line_ids.filtered(lambda l: l.is_landed_costs_line)
+        )
+        company = self.company_id or self.env.company
+        cost_line_cmds = []
+        for bill in unlanded_bills:
+            bill_date = bill.invoice_date or bill.date or fields.Date.context_today(self)
+            for bl in bill.line_ids.filtered(lambda l: l.is_landed_costs_line):
+                price_bdt = bl.currency_id._convert(
+                    bl.price_subtotal, bl.company_currency_id, bl.company_id, bill_date
+                )
+                acc_id = (
+                    bl.account_id.id
+                    or (company.lc_clearing_account_id.id if company.lc_clearing_account_id else False)
+                    or bl.product_id.product_tmpl_id.get_product_accounts()['expense'].id
+                )
+                cost_line_cmds.append(Command.create({
+                    'product_id': bl.product_id.id,
+                    'name': bl.name or bl.product_id.name,
+                    'account_id': acc_id,
+                    'price_unit': price_bdt,
+                    'split_method': bl.product_id.split_method_landed_cost or 'equal',
+                }))
+
         cost_vals = {
             'lc_id': self.lc_id.id,
             'lc_shipment_id': self.id,
@@ -652,6 +760,11 @@ class LcShipment(models.Model):
             'target_model': 'picking',
             'picking_ids': [Command.set(incoming_pickings.ids)],
         }
+        if len(unlanded_bills) == 1:
+            cost_vals['vendor_bill_id'] = unlanded_bills.id
+        if cost_line_cmds:
+            cost_vals['cost_lines'] = cost_line_cmds
+
         cost = self.env['stock.landed.cost'].create(cost_vals)
         return {
             'type': 'ir.actions.act_window',
