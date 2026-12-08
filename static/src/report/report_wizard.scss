@@ -1,0 +1,247 @@
+/* Reusable LC Flow Report Wizard Styling (Prism-inspired clean two-column layout) */
+.lc_report_wizard_form {
+    background-color: #f8fafc;
+    min-height: 100%;
+
+    .o_form_sheet_bg,
+    .o_form_sheet {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+    }
+}
+
+.lc_rw_topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 24px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.lc_rw_topbar_title {
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #0f172a;
+
+    .lc_rw_topbar_heading {
+        display: inline-block;
+        margin: 0;
+        font-weight: 600;
+    }
+}
+
+.lc_rw_export_bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lc_rw_export_label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #64748b;
+}
+
+.lc_rw_export_divider {
+    width: 1px;
+    height: 22px;
+    background: #cbd5e1;
+    margin: 0 4px;
+}
+
+.lc_rw_export_btn {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    transition: all 0.15s ease;
+
+    &:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+}
+
+.lc_rw_btn_pdf {
+    border-color: #fca5a5;
+    color: #b91c1c;
+    &:hover {
+        background: #fef2f2;
+        color: #991b1b;
+    }
+}
+
+.lc_rw_btn_html {
+    border-color: #fdba74;
+    color: #c2410c;
+    &:hover {
+        background: #fff7ed;
+        color: #9a3412;
+    }
+}
+
+.lc_rw_btn_xlsx {
+    border-color: #86efac;
+    color: #15803d;
+    &:hover {
+        background: #f0fdf4;
+        color: #166534;
+    }
+}
+
+.lc_rw_workspace {
+    padding: 20px 24px 32px;
+}
+
+.lc_rw_section_card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.lc_rw_section_title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    padding-left: 10px;
+    border-left: 3px solid #0284c7;
+    margin-bottom: 14px;
+}
+
+.lc_rw_field_row {
+    margin-bottom: 12px;
+
+    > label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 4px;
+    }
+
+    .o_field_widget {
+        width: 100%;
+    }
+}
+
+.lc_rw_toggle_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
+
+    > label {
+        margin-bottom: 0;
+    }
+
+    .o_field_widget {
+        width: auto;
+    }
+}
+
+.lc_rw_mini_field {
+    > label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 2px;
+    }
+
+    .o_field_widget {
+        width: 100%;
+    }
+}
+
+.lc_rw_primary_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.lc_rw_action_print {
+    background: #dcfce7;
+    border: 1px solid #4ade80;
+    color: #166534;
+    font-weight: 600;
+    padding: 8px 20px;
+    border-radius: 8px;
+
+    &:hover {
+        background: #bbf7d0;
+        color: #14532d;
+    }
+}
+
+.lc_rw_action_preview {
+    background: #e0f2fe;
+    border: 1px solid #38bdf8;
+    color: #0369a1;
+    font-weight: 600;
+    padding: 8px 20px;
+    border-radius: 8px;
+
+    &:hover {
+        background: #bae6fd;
+        color: #075985;
+    }
+}
+
+.lc_rw_action_xlsx {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    color: #15803d;
+    font-weight: 600;
+    padding: 8px 18px;
+    border-radius: 8px;
+
+    &:hover {
+        background: #dcfce7;
+        color: #166534;
+    }
+}
+
+/* Inline Preview Container */
+.lc_rw_preview_container {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.lc_rw_preview_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.lc_rw_preview_sheet {
+    padding: 24px;
+    background: #ffffff;
+    overflow-x: auto;
+}

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Dynamic Paper Format shared by LC Flow custom reports -->
+    <record id="paperformat_lc_dynamic_report" model="report.paperformat">
+        <field name="name">LC Flow Dynamic Report Format</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">15</field>
+        <field name="margin_bottom">15</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">10</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- Reusable Base Search Criteria Form View                       -->
+    <!-- Child reports inherit this view with mode="primary" and       -->
+    <!-- inject their specific filters into div[@name='report_filters']-->
+    <!-- ============================================================ -->
+    <record id="view_lc_report_wizard_base_form" model="ir.ui.view">
+        <field name="name">lc.report.wizard.base.form</field>
+        <field name="model">lc.report.wizard.base</field>
+        <field name="arch" type="xml">
+            <form string="Report Criteria" create="false" edit="true" delete="false" class="lc_report_wizard_form">
+                <field name="company_id" invisible="1"/>
+
+                <!-- Top Exports Bar (Prism-style) -->
+                <div class="lc_rw_topbar">
+                    <div class="lc_rw_topbar_title">
+                        <i class="fa fa-bar-chart me-2"/>
+                        <span class="lc_rw_topbar_heading">Report Criteria &amp; Exports</span>
+                    </div>
+                    <div class="lc_rw_export_bar">
+                        <span class="lc_rw_export_label">EXPORTS</span>
+                        <span class="lc_rw_export_divider"/>
+                        <button name="action_print_pdf" type="object" class="btn lc_rw_export_btn lc_rw_btn_pdf">
+                            <i class="fa fa-file-pdf-o me-1"/> PDF
+                        </button>
+                        <button name="action_preview" type="object" class="btn lc_rw_export_btn lc_rw_btn_html">
+                            <i class="fa fa-eye me-1"/> HTML Preview
+                        </button>
+                        <button name="action_export_xlsx" type="object" class="btn lc_rw_export_btn lc_rw_btn_xlsx">
+                            <i class="fa fa-file-excel-o me-1"/> XLSX
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Two-Column Body -->
+                <div class="lc_rw_workspace">
+                    <div class="row g-4">
+                        <!-- Left Panel: Report Configuration & Page Setup -->
+                        <div class="col-12 col-lg-4 lc_rw_left_panel">
+                            <div class="lc_rw_section_card">
+                                <div class="lc_rw_section_title">Report Configuration</div>
+                                <div class="lc_rw_field_row">
+                                    <label for="report_title" string="Report Title"/>
+                                    <field name="report_title" placeholder="Custom Report Title"/>
+                                </div>
+                                <div class="lc_rw_field_row lc_rw_toggle_row">
+                                    <label for="show_header_footer" string="Header &amp; Footer"/>
+                                    <field name="show_header_footer"/>
+                                </div>
+                            </div>
+
+                            <div class="lc_rw_section_card mt-3">
+                                <div class="lc_rw_section_title">Page Setup</div>
+                                <div class="lc_rw_field_row">
+                                    <label for="orientation" string="Orientation"/>
+                                    <field name="orientation"/>
+                                </div>
+                                <div class="lc_rw_field_row">
+                                    <label for="paper_size" string="Page Size"/>
+                                    <field name="paper_size"/>
+                                </div>
+                                <div class="row g-2 mt-1">
+                                    <div class="col-6">
+                                        <div class="lc_rw_mini_field">
+                                            <label for="margin_top" string="Top (mm)"/>
+                                            <field name="margin_top"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="lc_rw_mini_field">
+                                            <label for="margin_bottom" string="Bottom (mm)"/>
+                                            <field name="margin_bottom"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="lc_rw_mini_field">
+                                            <label for="margin_left" string="Left (mm)"/>
+                                            <field name="margin_left"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="lc_rw_mini_field">
+                                            <label for="margin_right" string="Right (mm)"/>
+                                            <field name="margin_right"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Panel: Search Filters & Action Buttons -->
+                        <div class="col-12 col-lg-8 lc_rw_right_panel">
+                            <div class="lc_rw_section_card">
+                                <div class="lc_rw_section_title">Filter</div>
+
+                                <!-- Child Report Filter Slot -->
+                                <div name="report_filters" class="lc_rw_filter_slot">
+                                    <div class="row g-3">
+                                        <div class="col-12 col-md-6">
+                                            <div class="lc_rw_field_row">
+                                                <label for="date_from" string="Date From"/>
+                                                <field name="date_from"/>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <div class="lc_rw_field_row">
+                                                <label for="date_to" string="Date To"/>
+                                                <field name="date_to"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Primary Action Buttons -->
+                                <div class="lc_rw_primary_actions mt-4">
+                                    <button name="action_print_pdf" type="object" class="btn lc_rw_action_print">
+                                        <i class="fa fa-print me-2"/> Print PDF
+                                    </button>
+                                    <button name="action_preview" type="object" class="btn lc_rw_action_preview">
+                                        <i class="fa fa-eye me-2"/> Preview
+                                    </button>
+                                    <button name="action_export_xlsx" type="object" class="btn lc_rw_action_xlsx">
+                                        <i class="fa fa-file-excel-o me-2"/> Export XLSX
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </field>
+    </record>
+</odoo>

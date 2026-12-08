@@ -260,6 +260,12 @@
         action="action_customs_analytics"
         sequence="30"/>
 
+    <menuitem id="menu_lc_shipment_cost_report"
+        name="LC Shipment Costing Report"
+        parent="menu_lc_reporting"
+        action="action_lc_shipment_cost_report_wizard"
+        sequence="40"/>
+
     <!-- ============================================================ -->
     <!-- Configuration                                                 -->
     <!-- ============================================================ -->

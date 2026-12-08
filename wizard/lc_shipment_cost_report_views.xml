@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ -->
+    <!-- LC Shipment Costing Report Wizard Form (Inherits Base View)   -->
+    <!-- ============================================================ -->
+    <record id="view_lc_shipment_cost_report_wizard_form" model="ir.ui.view">
+        <field name="name">lc.shipment.cost.report.wizard.form</field>
+        <field name="model">lc.shipment.cost.report.wizard</field>
+        <field name="inherit_id" ref="lc_flow.view_lc_report_wizard_base_form"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='report_filters']" position="inside">
+                <div class="row g-3 mt-1">
+                    <div class="col-12">
+                        <div class="lc_rw_field_row">
+                            <label for="lc_ids" string="Letter(s) of Credit"/>
+                            <field name="lc_ids" widget="many2many_tags"
+                                   placeholder="Select one or more LCs (leave empty for all)..."/>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="lc_rw_field_row">
+                            <label for="shipment_ids" string="Shipments (Optional)"/>
+                            <field name="shipment_ids" widget="many2many_tags"
+                                   placeholder="All shipments under selected LC(s)"/>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="lc_rw_field_row">
+                            <label for="product_ids" string="Products (Optional)"/>
+                            <field name="product_ids" widget="many2many_tags"
+                                   placeholder="All products"/>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="lc_rw_field_row lc_rw_toggle_row justify-content-start gap-2">
+                            <field name="include_cancelled"/>
+                            <label for="include_cancelled" string="Include Cancelled Shipments"/>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Full-page Action (target="current" so it opens like a dedicated report page) -->
+    <record id="action_lc_shipment_cost_report_wizard" model="ir.actions.act_window">
+        <field name="name">LC Shipment Costing Report</field>
+        <field name="res_model">lc.shipment.cost.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_lc_shipment_cost_report_wizard_form"/>
+        <field name="target">current</field>
+    </record>
+</odoo>

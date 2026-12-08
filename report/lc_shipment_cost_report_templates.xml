@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Report Action -->
+    <record id="action_report_lc_shipment_cost" model="ir.actions.report">
+        <field name="name">LC-wise Shipment Costing Report</field>
+        <field name="model">lc.shipment.cost.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">lc_flow.report_lc_shipment_cost</field>
+        <field name="paperformat_id" ref="lc_flow.paperformat_lc_dynamic_report"/>
+        <field name="print_report_name">(object.report_title or 'LC_Shipment_Costing_Report')</field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- Inner Report Body (Reused by BOTH Inline Preview AND PDF)     -->
+    <!-- ============================================================ -->
+    <template id="report_lc_shipment_cost_body">
+        <t t-set="curr" t-value="data['company_currency']"/>
+        <div class="lc_rpt_body" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; font-size: 12px;">
+            <!-- Header Block -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0b1221; padding-bottom: 10px; margin-bottom: 14px;">
+                <div>
+                    <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #0b1221;">
+                        <t t-out="data['title']"/>
+                    </h3>
+                    <div style="font-size: 12px; color: #475569; margin-top: 3px;">
+                        <t t-out="data['company_name']"/>
+                    </div>
+                </div>
+                <div style="text-align: right; font-size: 11px; color: #475569;">
+                    <div><strong>LC Filter:</strong> <t t-out="data['filters']['lcs']"/></div>
+                    <div><strong>Date Range:</strong> <t t-out="data['filters']['date_from']"/> to <t t-out="data['filters']['date_to']"/></div>
+                    <div><strong>Printed:</strong> <t t-out="data['printed_on']"/></div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <t t-if="not data['lc_groups']">
+                <div style="padding: 28px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 8px; color: #64748b;">
+                    No shipments found matching the selected search criteria.
+                </div>
+            </t>
+
+            <!-- Summary KPI Bar -->
+            <t t-if="data['lc_groups']">
+                <t t-set="gt" t-value="data['grand_totals']"/>
+                <table class="table table-sm table-bordered mb-3" style="width: 100%; background: #f8fafc; margin-bottom: 16px;">
+                    <tbody>
+                        <tr>
+                            <td style="padding: 8px 10px;">
+                                <div style="font-size: 10px; color: #64748b; text-transform: uppercase;">LCs / Shipments</div>
+                                <div style="font-size: 14px; font-weight: 700;"><t t-out="gt['lc_count']"/> / <t t-out="gt['shipment_count']"/></div>
+                            </td>
+                            <td style="padding: 8px 10px;">
+                                <div style="font-size: 10px; color: #64748b; text-transform: uppercase;">Total Shipped Qty</div>
+                                <div style="font-size: 14px; font-weight: 700;"><t t-out="'{:,.2f}'.format(gt['shipped_qty'])"/></div>
+                            </td>
+                            <td style="padding: 8px 10px;">
+                                <div style="font-size: 10px; color: #64748b; text-transform: uppercase;">Total CD</div>
+                                <div style="font-size: 14px; font-weight: 700;"><t t-out="curr"/> <t t-out="'{:,.2f}'.format(gt['cd'])"/></div>
+                            </td>
+                            <td style="padding: 8px 10px;">
+                                <div style="font-size: 10px; color: #64748b; text-transform: uppercase;">Total RD</div>
+                                <div style="font-size: 14px; font-weight: 700;"><t t-out="curr"/> <t t-out="'{:,.2f}'.format(gt['rd'])"/></div>
+                            </td>
+                            <td style="padding: 8px 10px;">
+                                <div style="font-size: 10px; color: #64748b; text-transform: uppercase;">Total C&amp;F Charge</div>
+                                <div style="font-size: 14px; font-weight: 700;"><t t-out="curr"/> <t t-out="'{:,.2f}'.format(gt['cnf'])"/></div>
+                            </td>
+                            <td style="padding: 8px 10px;">
+                                <div style="font-size: 10px; color: #64748b; text-transform: uppercase;">Total Freight</div>
+                                <div style="font-size: 14px; font-weight: 700;"><t t-out="curr"/> <t t-out="'{:,.2f}'.format(gt['freight'])"/></div>
+                            </td>
+                            <td style="padding: 8px 10px; background: #e0f2fe;">
+                                <div style="font-size: 10px; color: #0369a1; text-transform: uppercase; font-weight: 600;">Total Landed Cost</div>
+                                <div style="font-size: 14px; font-weight: 700; color: #0c4a6e;"><t t-out="curr"/> <t t-out="'{:,.2f}'.format(gt['total_landed_cost'])"/></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Main LC-wise Table -->
+                <table class="table table-sm table-bordered" style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                    <thead>
+                        <tr style="background-color: #0b1221; color: #ffffff;">
+                            <th style="padding: 7px 6px;">Shipment / BL</th>
+                            <th style="padding: 7px 6px;">Product</th>
+                            <th style="padding: 7px 6px; text-align: right;">Shipped Qty</th>
+                            <th style="padding: 7px 6px; text-align: right;">Received Qty</th>
+                            <th style="padding: 7px 6px; text-align: right;">Unit Price</th>
+                            <th style="padding: 7px 6px; text-align: right;">Product Value</th>
+                            <th style="padding: 7px 6px; text-align: right;">CD (<t t-out="curr"/>)</th>
+                            <th style="padding: 7px 6px; text-align: right;">RD (<t t-out="curr"/>)</th>
+                            <th style="padding: 7px 6px; text-align: right;">C&amp;F Charge (<t t-out="curr"/>)</th>
+                            <th style="padding: 7px 6px; text-align: right;">Freight (<t t-out="curr"/>)</th>
+                            <th style="padding: 7px 6px; text-align: right;">Landed Cost (<t t-out="curr"/>)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="data['lc_groups']" t-as="lc_group">
+                            <!-- LC Group Banner Row -->
+                            <tr style="background-color: #e0f2fe; color: #0c4a6e; font-weight: 700;">
+                                <td colspan="11" style="padding: 6px 8px;">
+                                    LC: <t t-out="lc_group['lc_number']"/> (<t t-out="lc_group['lc_ref']"/>)
+                                    &#160;|&#160; Supplier: <t t-out="lc_group['supplier']"/>
+                                    &#160;|&#160; Bank: <t t-out="lc_group['bank']"/>
+                                </td>
+                            </tr>
+
+                            <!-- Shipments under LC -->
+                            <t t-foreach="lc_group['shipments']" t-as="ship">
+                                <t t-foreach="ship['lines']" t-as="line">
+                                    <tr>
+                                        <t t-if="line_index == 0">
+                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; vertical-align: top; background: #fcfcfd;">
+                                                <strong><t t-out="ship['shipment_name']"/></strong><br/>
+                                                <span style="color: #64748b; font-size: 10px;">
+                                                    BL: <t t-out="ship['bl_awb']"/><br/>
+                                                    <t t-out="ship['shipment_date']"/> (<t t-out="ship['transport_mode']"/>)
+                                                </span>
+                                            </td>
+                                        </t>
+                                        <td style="padding: 6px;">
+                                            <t t-out="line['product_name']"/>
+                                            <t t-if="line['uom']">
+                                                <span style="color: #64748b; font-size: 10px;"> (<t t-out="line['uom']"/>)</span>
+                                            </t>
+                                        </td>
+                                        <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(line['shipped_qty'])"/></td>
+                                        <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(line['received_qty'])"/></td>
+                                        <td style="padding: 6px; text-align: right;">
+                                            <t t-out="line['currency_symbol']"/> <t t-out="'{:,.2f}'.format(line['unit_price'])"/>
+                                        </td>
+                                        <td style="padding: 6px; text-align: right;">
+                                            <t t-out="line['currency_symbol']"/> <t t-out="'{:,.2f}'.format(line['subtotal'])"/>
+                                        </td>
+                                        <t t-if="line_index == 0">
+                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
+                                                <t t-out="'{:,.2f}'.format(ship['cd'])"/>
+                                            </td>
+                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
+                                                <t t-out="'{:,.2f}'.format(ship['rd'])"/>
+                                            </td>
+                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
+                                                <t t-out="'{:,.2f}'.format(ship['cnf'])"/>
+                                            </td>
+                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
+                                                <t t-out="'{:,.2f}'.format(ship['freight'])"/>
+                                            </td>
+                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top; font-weight: 600;">
+                                                <t t-out="'{:,.2f}'.format(ship['total_landed_cost'])"/>
+                                            </td>
+                                        </t>
+                                    </tr>
+                                </t>
+                            </t>
+
+                            <!-- LC Subtotal Row -->
+                            <t t-set="lt" t-value="lc_group['totals']"/>
+                            <tr style="background-color: #f1f5f9; font-weight: 700;">
+                                <td colspan="2" style="padding: 6px 8px; text-align: right;">
+                                    Subtotal — <t t-out="lc_group['lc_number']"/>
+                                </td>
+                                <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['shipped_qty'])"/></td>
+                                <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['received_qty'])"/></td>
+                                <td style="padding: 6px;"/>
+                                <td style="padding: 6px; text-align: right;"><t t-out="curr"/> <t t-out="'{:,.2f}'.format(lt['product_value_bdt'])"/></td>
+                                <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['cd'])"/></td>
+                                <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['rd'])"/></td>
+                                <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['cnf'])"/></td>
+                                <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['freight'])"/></td>
+                                <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['total_landed_cost'])"/></td>
+                            </tr>
+                        </t>
+
+                        <!-- Grand Total Row -->
+                        <tr style="background-color: #0b1221; color: #ffffff; font-weight: 700;">
+                            <td colspan="2" style="padding: 8px; text-align: right;">GRAND TOTAL</td>
+                            <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['shipped_qty'])"/></td>
+                            <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['received_qty'])"/></td>
+                            <td style="padding: 8px 6px;"/>
+                            <td style="padding: 8px 6px; text-align: right;"><t t-out="curr"/> <t t-out="'{:,.2f}'.format(gt['product_value_bdt'])"/></td>
+                            <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['cd'])"/></td>
+                            <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['rd'])"/></td>
+                            <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['cnf'])"/></td>
+                            <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['freight'])"/></td>
+                            <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['total_landed_cost'])"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </t>
+        </div>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- PDF Document Wrapper                                          -->
+    <!-- ============================================================ -->
+    <template id="report_lc_shipment_cost_document">
+        <t t-set="data" t-value="doc._get_report_data()"/>
+        <t t-if="doc.show_header_footer">
+            <t t-call="web.external_layout" company="doc.company_id.sudo()">
+                <div class="page">
+                    <t t-call="lc_flow.report_lc_shipment_cost_body"/>
+                </div>
+            </t>
+        </t>
+        <t t-else="">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-call="lc_flow.report_lc_shipment_cost_body"/>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- Root QWeb Report Template -->
+    <template id="report_lc_shipment_cost">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="lc_flow.report_lc_shipment_cost_document"/>
+            </t>
+        </t>
+    </template>
+</odoo>

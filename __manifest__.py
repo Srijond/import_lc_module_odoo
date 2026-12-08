@@ -45,6 +45,9 @@ Manage the complete commercial import lifecycle in Odoo:
         'views/lc_analytics_views.xml',
         'report/lc_reports.xml',
         'report/lc_report_templates.xml',
+        'wizard/lc_report_wizard_base_views.xml',
+        'wizard/lc_shipment_cost_report_views.xml',
+        'report/lc_shipment_cost_report_templates.xml',
         'views/lc_menus.xml',
     ],
     'assets': {
@@ -65,6 +68,7 @@ Manage the complete commercial import lifecycle in Odoo:
             'lc_flow/static/src/inventory_explorer/inventory_explorer.js',
             'lc_flow/static/src/inventory_explorer/inventory_explorer.xml',
             'lc_flow/static/src/inventory_explorer/inventory_explorer.scss',
+            'lc_flow/static/src/report/report_wizard.scss',
         ],
     },
     'installable': True,
