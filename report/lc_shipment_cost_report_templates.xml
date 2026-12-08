@@ -11,10 +11,12 @@
     </record>
 
     <!-- ============================================================ -->
-    <!-- Inner Report Body (Reused by BOTH Inline Preview AND PDF)     -->
+    <!-- Inner Report Body (Reused by BOTH New-Tab Preview AND PDF)    -->
     <!-- ============================================================ -->
     <template id="report_lc_shipment_cost_body">
         <t t-set="curr" t-value="data['company_currency']"/>
+        <t t-set="is_alloc" t-value="data.get('is_allocated', False)"/>
+        <t t-set="total_cols" t-value="12 if is_alloc else 11"/>
         <div class="lc_rpt_body" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; font-size: 12px;">
             <!-- Header Block -->
             <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0b1221; padding-bottom: 10px; margin-bottom: 14px;">
@@ -28,6 +30,7 @@
                 </div>
                 <div style="text-align: right; font-size: 11px; color: #475569;">
                     <div><strong>LC Filter:</strong> <t t-out="data['filters']['lcs']"/></div>
+                    <div><strong>Cost Allocation:</strong> <t t-out="data.get('allocation_label', '')"/></div>
                     <div><strong>Date Range:</strong> <t t-out="data['filters']['date_from']"/> to <t t-out="data['filters']['date_to']"/></div>
                     <div><strong>Printed:</strong> <t t-out="data['printed_on']"/></div>
                 </div>
@@ -93,13 +96,14 @@
                             <th style="padding: 7px 6px; text-align: right;">C&amp;F Charge (<t t-out="curr"/>)</th>
                             <th style="padding: 7px 6px; text-align: right;">Freight (<t t-out="curr"/>)</th>
                             <th style="padding: 7px 6px; text-align: right;">Landed Cost (<t t-out="curr"/>)</th>
+                            <th t-if="is_alloc" style="padding: 7px 6px; text-align: right; background-color: #0369a1;">Unit Landed (<t t-out="curr"/>)</th>
                         </tr>
                     </thead>
                     <tbody>
                         <t t-foreach="data['lc_groups']" t-as="lc_group">
                             <!-- LC Group Banner Row -->
                             <tr style="background-color: #e0f2fe; color: #0c4a6e; font-weight: 700;">
-                                <td colspan="11" style="padding: 6px 8px;">
+                                <td t-att-colspan="total_cols" style="padding: 6px 8px;">
                                     LC: <t t-out="lc_group['lc_number']"/> (<t t-out="lc_group['lc_ref']"/>)
                                     &#160;|&#160; Supplier: <t t-out="lc_group['supplier']"/>
                                     &#160;|&#160; Bank: <t t-out="lc_group['bank']"/>
@@ -133,22 +137,38 @@
                                         <td style="padding: 6px; text-align: right;">
                                             <t t-out="line['currency_symbol']"/> <t t-out="'{:,.2f}'.format(line['subtotal'])"/>
                                         </td>
-                                        <t t-if="line_index == 0">
-                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
-                                                <t t-out="'{:,.2f}'.format(ship['cd'])"/>
+
+                                        <!-- Mode A: Per-Product Allocated Costs -->
+                                        <t t-if="is_alloc">
+                                            <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(line['cd'])"/></td>
+                                            <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(line['rd'])"/></td>
+                                            <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(line['cnf'])"/></td>
+                                            <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(line['freight'])"/></td>
+                                            <td style="padding: 6px; text-align: right; font-weight: 600;"><t t-out="'{:,.2f}'.format(line['landed_cost'])"/></td>
+                                            <td style="padding: 6px; text-align: right; font-weight: 700; background: #f0f9ff; color: #0c4a6e;">
+                                                <t t-out="'{:,.2f}'.format(line['unit_landed_cost'])"/>
                                             </td>
-                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
-                                                <t t-out="'{:,.2f}'.format(ship['rd'])"/>
-                                            </td>
-                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
-                                                <t t-out="'{:,.2f}'.format(ship['cnf'])"/>
-                                            </td>
-                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
-                                                <t t-out="'{:,.2f}'.format(ship['freight'])"/>
-                                            </td>
-                                            <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top; font-weight: 600;">
-                                                <t t-out="'{:,.2f}'.format(ship['total_landed_cost'])"/>
-                                            </td>
+                                        </t>
+
+                                        <!-- Mode B: Consolidated Shipment-Level Costs -->
+                                        <t t-else="">
+                                            <t t-if="line_index == 0">
+                                                <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
+                                                    <t t-out="'{:,.2f}'.format(ship['cd'])"/>
+                                                </td>
+                                                <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
+                                                    <t t-out="'{:,.2f}'.format(ship['rd'])"/>
+                                                </td>
+                                                <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
+                                                    <t t-out="'{:,.2f}'.format(ship['cnf'])"/>
+                                                </td>
+                                                <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top;">
+                                                    <t t-out="'{:,.2f}'.format(ship['freight'])"/>
+                                                </td>
+                                                <td t-att-rowspan="ship['rowspan']" style="padding: 6px; text-align: right; vertical-align: top; font-weight: 600;">
+                                                    <t t-out="'{:,.2f}'.format(ship['total_landed_cost'])"/>
+                                                </td>
+                                            </t>
                                         </t>
                                     </tr>
                                 </t>
@@ -169,6 +189,9 @@
                                 <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['cnf'])"/></td>
                                 <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['freight'])"/></td>
                                 <td style="padding: 6px; text-align: right;"><t t-out="'{:,.2f}'.format(lt['total_landed_cost'])"/></td>
+                                <td t-if="is_alloc" style="padding: 6px; text-align: right;">
+                                    <t t-out="'{:,.2f}'.format((lt['total_landed_cost'] / lt['shipped_qty']) if lt['shipped_qty'] else 0.0)"/>
+                                </td>
                             </tr>
                         </t>
 
@@ -184,6 +207,9 @@
                             <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['cnf'])"/></td>
                             <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['freight'])"/></td>
                             <td style="padding: 8px 6px; text-align: right;"><t t-out="'{:,.2f}'.format(gt['total_landed_cost'])"/></td>
+                            <td t-if="is_alloc" style="padding: 8px 6px; text-align: right;">
+                                <t t-out="'{:,.2f}'.format((gt['total_landed_cost'] / gt['shipped_qty']) if gt['shipped_qty'] else 0.0)"/>
+                            </td>
                         </tr>
                     </tbody>
                 </table>
