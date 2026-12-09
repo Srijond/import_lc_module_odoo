@@ -72,3 +72,18 @@ body:not(.o_lc_left_drawer_mode) {
         }
     }
 }
+
+// Global List View Vertical Column Borders (Excel-style clean grid lines)
+// Applies to all Odoo list views & inline One2many list tables; opt out via .o_no_col_borders
+.o_list_renderer:not(.o_no_col_borders) .o_list_table {
+    thead th:not(:last-child) {
+        border-right: 1px solid #cbd5e1;
+    }
+
+    tbody tr.o_data_row td:not(:last-child),
+    tbody tr.o_group_header td:not(:last-child),
+    tbody tr.o_group_header th:not(:last-child),
+    tfoot tr td:not(:last-child) {
+        border-right: 1px solid #e2e8f0;
+    }
+}
