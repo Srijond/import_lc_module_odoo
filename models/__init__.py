@@ -7,6 +7,7 @@ from . import lc_application
 from . import lc_settlement_wizard
 from . import lc_amendment
 from . import lc_shipment
+from . import lc_demurrage
 from . import lc_document
 from . import lc_customs_clearance
 from . import stock_picking

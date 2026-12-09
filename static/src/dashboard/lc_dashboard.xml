@@ -92,7 +92,12 @@
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <span class="text-muted small fw-semibold text-uppercase">Active Shipments</span>
-                                    <span class="badge text-bg-info">Logistics</span>
+                                    <span t-if="this.state.data.kpis.demurrage_risk_count > 0"
+                                          class="badge text-bg-danger"
+                                          t-on-click.stop="() => this.openList('lc.shipment', 'Demurrage Risk Shipments', [['demurrage_risk_level', 'in', ['warning', 'critical']]])">
+                                        <t t-out="this.state.data.kpis.demurrage_risk_count"/> Demurrage Risk
+                                    </span>
+                                    <span t-else="" class="badge text-bg-info">Logistics</span>
                                 </div>
                                 <div class="d-flex align-items-baseline gap-2 mb-1">
                                     <span class="fs-2 fw-bold" t-out="this.state.data.kpis.active_shipment_count"/>

@@ -15,6 +15,12 @@
                 <field name="pod_id" optional="show"/>
                 <field name="etd" optional="show"/>
                 <field name="eta"/>
+                <field name="port_last_free_date" optional="show"/>
+                <field name="container_last_free_date" optional="show"/>
+                <field name="demurrage_risk_level" widget="badge" optional="show"
+                    decoration-danger="demurrage_risk_level == 'critical'"
+                    decoration-warning="demurrage_risk_level == 'warning'"
+                    decoration-success="demurrage_risk_level in ('safe', 'cleared')"/>
                 <field name="total_qty"/>
                 <field name="total_received_qty" optional="show"/>
                 <field name="currency_id" optional="hide"/>
@@ -85,6 +91,25 @@
                         <div>
                             <i class="fa fa-check-circle me-1"/>
                             <strong>Mismatch Approved</strong> by <field name="mismatch_approved_by" readonly="1" nolabel="1" class="fw-semibold"/>
+                        </div>
+                    </div>
+                    <div class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"
+                         role="alert"
+                         invisible="demurrage_risk_level != 'critical'">
+                        <div>
+                            <strong><i class="fa fa-clock-o me-1"/>Port / Container Demurrage Critical:</strong>
+                            <span class="ms-1"><field name="demurrage_alert_summary" readonly="1" nolabel="1"/></span>
+                        </div>
+                        <div class="fw-bold" invisible="estimated_demurrage_bdt == 0">
+                            Est. Demurrage: <field name="estimated_demurrage_bdt" readonly="1" nolabel="1"/>
+                        </div>
+                    </div>
+                    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"
+                         role="alert"
+                         invisible="demurrage_risk_level != 'warning'">
+                        <div>
+                            <strong><i class="fa fa-clock-o me-1"/>Free Time Expiring Soon:</strong>
+                            <span class="ms-1"><field name="demurrage_alert_summary" readonly="1" nolabel="1"/></span>
                         </div>
                     </div>
                     <div class="oe_title">
@@ -249,6 +274,37 @@
                         <page string="Shipping Remarks" name="notes">
                             <field name="notes" placeholder="Carrier, forwarding, or port remarks..."/>
                         </page>
+                        <page string="Demurrage &amp; Free Time" name="demurrage">
+                            <group>
+                                <group string="Free Time Settings">
+                                    <field name="free_time_start_date"/>
+                                    <field name="port_free_days"/>
+                                    <field name="container_free_days"/>
+                                    <field name="container_count"/>
+                                    <field name="empty_container_return_date"/>
+                                </group>
+                                <group string="Deadlines &amp; Risk Countdown">
+                                    <field name="port_last_free_date"/>
+                                    <field name="port_days_remaining"/>
+                                    <field name="container_last_free_date"/>
+                                    <field name="container_days_remaining"/>
+                                    <field name="demurrage_risk_level" widget="badge"
+                                        decoration-danger="demurrage_risk_level == 'critical'"
+                                        decoration-warning="demurrage_risk_level == 'warning'"
+                                        decoration-success="demurrage_risk_level in ('safe', 'cleared')"/>
+                                </group>
+                            </group>
+                            <group string="Demurrage Cost Tracking (BDT)">
+                                <group>
+                                    <field name="port_daily_rate_bdt"/>
+                                    <field name="container_daily_rate_bdt"/>
+                                </group>
+                                <group>
+                                    <field name="estimated_demurrage_bdt"/>
+                                    <field name="actual_demurrage_bdt"/>
+                                </group>
+                            </group>
+                        </page>
                     </notebook>
                 </sheet>
                 <chatter/>
@@ -269,6 +325,7 @@
                 <filter name="in_transit" string="In Transit" domain="[('state', '=', 'in_transit')]"/>
                 <filter name="arrived" string="Arrived" domain="[('state', '=', 'arrived')]"/>
                 <filter name="cleared" string="Customs Cleared" domain="[('state', '=', 'cleared')]"/>
+                <filter name="demurrage_risk" string="Demurrage Risk" domain="[('demurrage_risk_level', 'in', ('warning', 'critical'))]"/>
                 <group>
                     <filter name="group_lc" string="LC" context="{'group_by': 'lc_id'}"/>
                     <filter name="group_mode" string="Transport Mode" context="{'group_by': 'transport_mode'}"/>

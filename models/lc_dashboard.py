@@ -81,6 +81,7 @@ class LcDashboard(models.AbstractModel):
         ])
         in_transit_count = len(active_shipments.filtered(lambda s: s.state == 'in_transit'))
         arrived_count = len(active_shipments.filtered(lambda s: s.state == 'arrived'))
+        demurrage_risk_count = len(active_shipments.filtered(lambda s: s.demurrage_risk_level in ('warning', 'critical')))
         total_shipments_bdt = sum(active_shipments.mapped('total_landed_cost_bdt'))
 
         pending_clearances = Clearance.search([
@@ -115,6 +116,7 @@ class LcDashboard(models.AbstractModel):
             'active_shipment_count': len(active_shipments),
             'in_transit_count': in_transit_count,
             'arrived_count': arrived_count,
+            'demurrage_risk_count': demurrage_risk_count,
             'active_shipments_bdt': total_shipments_bdt,
             'pending_clearance_count': len(pending_clearances),
             'pending_duty_bdt': total_duty_bdt,

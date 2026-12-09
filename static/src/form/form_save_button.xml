@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="lc_flow.FormStatusIndicator" t-inherit="web.FormStatusIndicator" t-inherit-mode="extension">
+        <xpath expr="//button[contains(@class, 'o_form_button_save')]" position="replace">
+            <button
+                type="button"
+                class="o_form_button_save btn lc_btn_save_pill"
+                data-hotkey="s"
+                t-on-click.stop="this.save"
+                data-tooltip="Save manually (Alt+S)"
+                aria-label="Save manually"
+                data-available-offline=""
+                t-att-disabled="!this.props.isNew and this.indicatorMode === 'invalid'">
+                <i class="fa fa-floppy-o me-1" aria-hidden="true"/>
+                <span>Save</span>
+            </button>
+        </xpath>
+        <xpath expr="//button[contains(@class, 'o_form_button_cancel')]" position="replace">
+            <button
+                type="button"
+                class="o_form_button_cancel btn lc_btn_discard_pill"
+                data-hotkey="j"
+                t-on-click.stop="this.discard"
+                data-tooltip="Discard all changes (Alt+J)"
+                data-available-offline=""
+                aria-label="Discard all changes">
+                <i class="fa fa-times me-1" aria-hidden="true"/>
+                <span>Discard</span>
+            </button>
+        </xpath>
+    </t>
+
+    <!-- Global "+ Add" Button: List Views -->
+    <t t-name="lc_flow.ListView.Buttons" t-inherit="web.ListView.Buttons" t-inherit-mode="extension">
+        <xpath expr="//button[contains(@class, 'o_list_button_add')]" position="replace">
+            <button t-if="!this.env.inDialog and !this.editedRecord and this.activeActions.create"
+                    type="button"
+                    class="btn btn-primary o_list_button_add lc_btn_add_primary"
+                    t-att-data-available-offline="this.isNewButtonAvailableOffline"
+                    data-hotkey="c"
+                    t-on-click="this.onClickCreate"
+                    data-bounce-button="">
+                <i class="fa fa-plus me-1" aria-hidden="true"/>
+                <span>Add</span>
+            </button>
+        </xpath>
+    </t>
+
+    <!-- Global "+ Add" Button: Kanban Views -->
+    <t t-name="lc_flow.KanbanView.Buttons" t-inherit="web.KanbanView.Buttons" t-inherit-mode="extension">
+        <xpath expr="//button[contains(@class, 'o-kanban-button-new')]" position="replace">
+            <button t-if="!this.env.inDialog and this.canCreate"
+                    type="button"
+                    t-att-disabled="this.isNewButtonDisabled"
+                    class="btn btn-primary o-kanban-button-new lc_btn_add_primary"
+                    accesskey="c"
+                    t-on-click="() => this.createRecord()"
+                    data-bounce-button=""
+                    t-att-data-available-offline="this.isNewButtonAvailableOffline">
+                <i class="fa fa-plus me-1" aria-hidden="true"/>
+                <span>Add</span>
+            </button>
+        </xpath>
+    </t>
+
+    <!-- Global "+ Add" Button: Form Views -->
+    <t t-name="lc_flow.FormView.Buttons" t-inherit="web.FormView.Buttons" t-inherit-mode="extension">
+        <xpath expr="//button[contains(@class, 'o_form_button_create')]" position="replace">
+            <button t-if="this.canCreate"
+                    type="button"
+                    class="btn btn-primary o_form_button_create lc_btn_add_primary"
+                    data-hotkey="c"
+                    t-on-click.stop="this.create"
+                    t-att-data-available-offline="this.isNewButtonAvailableOffline">
+                <i class="fa fa-plus me-1" aria-hidden="true"/>
+                <span>Add</span>
+            </button>
+        </xpath>
+    </t>
+
+    <!-- Global Top-Right Dynamic List Backlink Button on All Form / Add Pages -->
+    <t t-name="lc_flow.ControlPanel.ListBackButton" t-inherit="web.ControlPanel" t-inherit-mode="extension">
+        <xpath expr="//div[contains(@class, 'o_control_panel_navigation')]" position="inside">
+            <t t-set="lcPrevCrumb" t-value="this.breadcrumbs and this.breadcrumbs.at(-2)"/>
+            <button t-if="this.env.config.viewType === 'form' and !this.env.inDialog and lcPrevCrumb"
+                    type="button"
+                    class="btn lc_btn_list_back d-print-none"
+                    t-on-click.prevent="lcPrevCrumb.onSelected"
+                    t-att-title="'Back to ' + (lcPrevCrumb.name or 'List')">
+                <i class="fa fa-list-ul me-2" aria-hidden="true"/>
+                <span t-out="lcPrevCrumb.name or 'List'"/>
+            </button>
+        </xpath>
+    </t>
+</templates>
