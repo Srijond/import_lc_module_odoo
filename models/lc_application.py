@@ -345,29 +345,29 @@ class LcApplication(models.Model):
             ]))
 
             steps = [
-                (s1, 'PI & PO Linked'),
-                (s2, 'LC Opened'),
-                (s3, 'Shipped'),
-                (s4, 'Docs Verified'),
-                (s5, 'Customs Released'),
-                (s6, 'Goods Received'),
-                (s7, 'Landed Cost Posted'),
-                (s8, 'Bills Posted'),
+                (s1, _('PI & PO Linked')),
+                (s2, _('LC Opened')),
+                (s3, _('Shipped')),
+                (s4, _('Docs Verified')),
+                (s5, _('Customs Released')),
+                (s6, _('Goods Received')),
+                (s7, _('Landed Cost Posted')),
+                (s8, _('Bills Posted')),
             ]
-            done_count = sum(1 for flag, _ in steps if flag)
+            done_count = sum(1 for flag, _label in steps if flag)
             total_count = len(steps)
 
-            last_label = 'Draft / Not Started'
+            last_label = _('Draft / Not Started')
             for flag, label in steps:
                 if flag:
                     last_label = label
 
             if not shipped_shps:
-                ship_badge = 'Not Shipped'
+                ship_badge = _('Not Shipped')
             elif rec.state == 'fully_shipped' or rec.utilization_rate >= 99.9:
-                ship_badge = 'Full (100%)'
+                ship_badge = _('Full (100%)')
             else:
-                ship_badge = f'Partial ({round(rec.utilization_rate, 0):.0f}%)'
+                ship_badge = _('Partial (%s%%)', f'{round(rec.utilization_rate, 0):.0f}')
 
             rec.step_pi_po_done = s1
             rec.step_lc_opened_done = s2

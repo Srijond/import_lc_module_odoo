@@ -1,4 +1,5 @@
 from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 
 class ResCompany(models.Model):
@@ -59,6 +60,26 @@ class ResConfigSettings(models.TransientModel):
         config_parameter='lc_flow.chatter_default_hidden',
         default=True,
         help='When enabled, form views open in full width with the chatter collapsed behind a slide-out arrow.',
+    )
+    lc_ui_language = fields.Selection(
+        [
+            ('en_US', 'English'),
+            ('bn_IN', 'বাংলা (Bangla)'),
+        ],
+        string='Interface Language',
+        config_parameter='lc_flow.ui_language',
+        default='en_US',
+        help='Language of menus, forms and messages. Odoo core screens have only partial Bangla translation; '
+             'all Import & LC screens are fully translated.',
+    )
+    lc_ui_language_scope = fields.Selection(
+        [
+            ('me', 'Only me'),
+            ('lc_users', 'All Import & LC users'),
+        ],
+        string='Apply Language To',
+        config_parameter='lc_flow.ui_language_scope',
+        default='me',
     )
     lc_mismatch_policy = fields.Selection(
         [
@@ -161,8 +182,39 @@ class ResConfigSettings(models.TransientModel):
             },
         }
 
+    def _lc_apply_language(self):
+        """Activate the chosen language (loading its translations once) and set it on the users."""
+        code = self.lc_ui_language or 'en_US'
+        Lang = self.env['res.lang'].sudo()
+        lang = Lang.with_context(active_test=False).search([('code', '=', code)], limit=1)
+        if not lang:
+            raise UserError(_('Language %s is not available in this Odoo installation.', code))
+        if code == 'bn_IN' and lang.decimal_point == ',':
+            # Odoo's default bn_IN uses a decimal comma and no thousands separator; Bangladeshi
+            # commercial documents use 1,169.44
+            lang.write({'decimal_point': '.', 'thousands_sep': ',', 'grouping': '[3,0]'})
+        if not lang.active:
+            lang.active = True
+            modules = self.env['ir.module.module'].sudo().search([('state', '=', 'installed')])
+            modules._update_translations([code])
+        if self.lc_ui_language_scope == 'lc_users':
+            users = self.env.ref('lc_flow.group_lc_user').sudo().all_user_ids.filtered(lambda u: not u.share)
+        else:
+            users = self.env.user
+        users.sudo().write({'lang': code})
+
     def execute(self):
+        params = self.env['ir.config_parameter'].sudo()
+        language_changed = (
+            (self.lc_ui_language or 'en_US') != params.get_str('lc_flow.ui_language', 'en_US')
+            or (self.lc_ui_language_scope or 'me') != params.get_str('lc_flow.ui_language_scope', 'me')
+        )
         res = super().execute()
+        if language_changed:
+            # only when the LC language setting itself changed, so saving other settings never
+            # overrides a language a user picked in their own Preferences
+            self._lc_apply_language()
+            return {'type': 'ir.actions.client', 'tag': 'reload'}
         if self.env.context.get('module') == 'lc_flow':
             return {'type': 'ir.actions.client', 'tag': 'reload'}
         return res

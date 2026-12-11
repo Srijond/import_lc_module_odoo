@@ -9,6 +9,15 @@
             <xpath expr="//form" position="inside">
                 <app data-string="Import &amp; LC" string="Import &amp; LC" name="lc_flow" groups="lc_flow.group_lc_manager">
                     <block title="Workspace UI &amp; Layout" name="lc_flow_ui_settings">
+                        <setting id="lc_ui_language_setting"
+                                 string="Interface Language"
+                                 help="English or Bangla for all Import &amp; LC menus, forms, Document Check and messages.">
+                            <field name="lc_ui_language"/>
+                            <div class="mt-2">
+                                <label for="lc_ui_language_scope" string="Apply to" class="o_light_label me-2"/>
+                                <field name="lc_ui_language_scope" widget="radio" options="{'horizontal': true}"/>
+                            </div>
+                        </setting>
                         <setting id="lc_menu_layout_setting"
                                  string="Navigation Menu Layout"
                                  help="Switch between a collapsible Left Sidebar Drawer and the standard Top Navigation Bar.">

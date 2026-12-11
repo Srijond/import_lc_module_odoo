@@ -87,3 +87,11 @@ body:not(.o_lc_left_drawer_mode) {
         border-right: 1px solid #e2e8f0;
     }
 }
+
+
+// Bangla interface: prefer fonts that ship Bengali glyphs (macOS / Windows / Noto)
+html[lang^="bn"] body,
+html[lang^="bn"] .o_web_client {
+    font-family: "Kohinoor Bangla", "Bangla Sangam MN", "Noto Sans Bengali", "Nirmala UI", "Vrinda",
+        system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
