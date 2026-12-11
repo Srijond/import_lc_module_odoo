@@ -1,0 +1,16 @@
+.o_list_table {
+    th.o_list_serial_th,
+    td.o_list_serial_td {
+        width: 40px !important;
+        min-width: 40px !important;
+        max-width: 48px !important;
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+        font-variant-numeric: tabular-nums;
+    }
+
+    td.o_list_serial_td {
+        font-size: 0.85em;
+        font-weight: 500;
+    }
+}

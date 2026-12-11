@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="web.ListRenderer" t-inherit-mode="extension">
+        <xpath expr="//thead/tr/t[@t-foreach='this.columns']" position="before">
+            <th t-if="this.hasSerialColumn"
+                class="o_list_serial_th text-center align-middle"
+                tabindex="-1">
+                <span class="d-block text-truncate">#</span>
+            </th>
+        </xpath>
+    </t>
+
+    <t t-inherit="web.ListRenderer.RecordRow" t-inherit-mode="extension">
+        <xpath expr="//t[@t-foreach='this.getColumns(record)']" position="before">
+            <td t-if="this.hasSerialColumn"
+                class="o_list_serial_td text-center text-muted align-middle user-select-none"
+                tabindex="-1">
+                <span t-out="this.getRowSerialNumber(record_index, list)"/>
+            </td>
+        </xpath>
+    </t>
+</templates>
