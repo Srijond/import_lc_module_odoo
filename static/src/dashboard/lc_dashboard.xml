@@ -13,22 +13,22 @@
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.createRecord('lc.indent', 'New Indent')">
-                        <i class="fa fa-plus me-1"/>Indent
+                        <i class="oi me-1" data-icon="add"/>Indent
                     </button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.createRecord('lc.proforma.invoice', 'New Proforma Invoice')">
-                        <i class="fa fa-plus me-1"/>PI
+                        <i class="oi me-1" data-icon="add"/>PI
                     </button>
                     <button type="button" class="btn btn-sm btn-primary" t-on-click="() => this.createRecord('lc.application', 'New LC Application')">
-                        <i class="fa fa-plus me-1"/>New LC
+                        <i class="oi me-1" data-icon="add"/>New LC
                     </button>
                     <button type="button" class="btn btn-sm btn-outline-primary" t-on-click="() => this.createRecord('lc.shipment', 'New Shipment')">
-                        <i class="fa fa-plus me-1"/>Shipment
+                        <i class="oi me-1" data-icon="add"/>Shipment
                     </button>
                     <button type="button" class="btn btn-sm btn-outline-primary" t-on-click="() => this.createRecord('lc.customs.clearance', 'New Customs Clearance')">
-                        <i class="fa fa-plus me-1"/>B/E
+                        <i class="oi me-1" data-icon="add"/>B/E
                     </button>
                     <button type="button" class="btn btn-sm btn-light border" t-on-click="() => this.loadData()" title="Refresh Dashboard">
-                        <i t-attf-class="fa fa-refresh {{ this.state.loading ? 'fa-spin' : '' }}"/>
+                        <i t-attf-class="oi {{ this.state.loading ? 'oi-spin' : '' }}" data-icon="refresh"/>
                     </button>
                 </div>
             </div>
